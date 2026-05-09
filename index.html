@@ -1,0 +1,2760 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>Circuit Lab v137</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", sans-serif;
+    background: #0a0e14;
+    color: #e6e6e6;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    background: linear-gradient(180deg, #1a1f2e 0%, #141821 100%);
+    border-bottom: 1px solid #2a3142;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .logo {
+    font-weight: 700;
+    font-size: 17px;
+    color: #4ade80;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .logo::before {
+    content: "";
+    width: 10px; height: 10px;
+    background: #4ade80;
+    border-radius: 50%;
+    box-shadow: 0 0 10px #4ade80;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+  .toolbar { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; }
+  button {
+    background: #232a3a;
+    color: #e6e6e6;
+    border: 1px solid #2a3142;
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 15px;
+    transition: all 0.15s;
+  }
+  button:hover { background: #2d3548; border-color: #4ade80; }
+  button.primary { background: #16a34a; border-color: #16a34a; }
+  button.primary:hover { background: #15803d; }
+  button.danger { background: #3a1a1a; border-color: #5a2a2a; }
+  button.danger:hover { background: #5a2a2a; }
+
+  .mode-switch {
+    display: flex;
+    background: #0a0e14;
+    border: 1px solid #2a3142;
+    border-radius: 6px;
+    padding: 2px;
+    margin-right: 8px;
+  }
+  .mode-btn {
+    background: transparent;
+    border: none;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 15px;
+    color: #9ca3af;
+  }
+  .mode-btn:hover { background: #1a1f2e; border-color: transparent; }
+  .mode-btn.active { background: #16a34a; color: white; border-color: #16a34a; }
+  .mode-btn.active:hover { background: #15803d; }
+
+  .speed-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #0a0e14;
+    border: 1px solid #2a3142;
+    border-radius: 6px;
+    padding: 4px 10px;
+    height: 32px;
+  }
+  .speed-icon { font-size: 15px; color: #94a3b8; }
+  #speedSlider { width: 90px; accent-color: #4ade80; cursor: pointer; }
+  .speed-label {
+    font-family: "SF Mono", "Menlo", monospace;
+    font-size: 15px;
+    font-weight: 700;
+    color: #4ade80;
+    width: 64px;
+    text-align: center;
+    background: #0a1f10;
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1px solid #15803d;
+    text-shadow: 0 0 8px rgba(74,222,128,0.5);
+    cursor: text;
+    outline: none;
+  }
+  .speed-label:hover { border-color: #22c55e; }
+  .speed-label:focus { border-color: #4ade80; background: #0c2515; }
+
+  main { display: flex; flex: 1; overflow: hidden; }
+
+  aside {
+    width: 180px;
+    background: #0f131c;
+    border-right: 1px solid #2a3142;
+    padding: 10px;
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+  .section-title {
+    font-size: 15px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #6b7280;
+    margin: 12px 0 6px;
+    font-weight: 600;
+  }
+  .section-title:first-child { margin-top: 0; }
+
+  .part {
+    background: #1a1f2e;
+    border: 1px solid #2a3142;
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    cursor: grab;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 15px;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .part:hover { background: #232a3a; border-color: #4ade80; transform: translateX(2px); }
+  .part.placing { background: #0f2a1a; border-color: #4ade80; border-width: 2px; transform: translateX(4px); box-shadow: 0 0 8px rgba(74,222,128,0.4); }
+  .part:active { cursor: grabbing; }
+  .part-icon { width: 28px; height: 20px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+  .part-icon svg { width: 100%; height: 100%; }
+
+  .canvas-wrap { flex: 1; position: relative; overflow: hidden; background: radial-gradient(circle at 50% 50%, #131825 0%, #0a0e14 100%); }
+  #canvas { width: 100%; height: 100%; cursor: crosshair; display: block; }
+
+  .right-panel {
+    width: 220px;
+    background: #0f131c;
+    border-left: 1px solid #2a3142;
+    padding: 10px;
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+
+  .info-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #1a1f2e; font-size: 15px; }
+  .info-row .label { color: #6b7280; }
+  .info-row .value { color: #4ade80; font-family: "SF Mono", Monaco, monospace; }
+
+  .prop-input {
+    width: 100%;
+    background: #1a1f2e;
+    border: 1px solid #2a3142;
+    color: #e6e6e6;
+    padding: 6px 8px;
+    border-radius: 4px;
+    font-size: 15px;
+    margin-top: 4px;
+    font-family: "SF Mono", Monaco, monospace;
+  }
+  .prop-input:focus { outline: none; border-color: #4ade80; }
+  .prop-label { font-size: 15px; color: #9ca3af; margin-top: 8px; display: block; }
+
+  .sample-btn {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 8px 10px;
+    margin-bottom: 4px;
+    background: #1a1f2e;
+    border: 1px solid #2a3142;
+    border-radius: 4px;
+    color: #e6e6e6;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  .sample-btn:hover { border-color: #4ade80; background: #232a3a; }
+
+  .tooltip {
+    position: fixed;
+    background: #1a1f2e;
+    border: 1px solid #4ade80;
+    color: #e6e6e6;
+    padding: 6px 10px;
+    border-radius: 4px;
+    font-size: 15px;
+    pointer-events: none;
+    z-index: 100;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    display: none;
+  }
+
+  .status-bar {
+    background: #0a0e14;
+    border-top: 1px solid #2a3142;
+    padding: 8px 16px;
+    font-size: 15px;
+    color: #94a3b8;
+    display: flex;
+    gap: 20px;
+    flex-shrink: 0;
+    align-items: center;
+  }
+  .status-bar .status-ok { color: #4ade80; font-weight: 600; }
+  .status-bar .status-error { color: #ef4444; font-weight: 600; }
+  #sim-time {
+    color: #60a5fa !important;
+    font-family: "SF Mono", "Menlo", monospace !important;
+    font-size: 15px !important;
+    font-weight: 700;
+    background: #0c1d35;
+    padding: 2px 8px;
+    border-radius: 4px;
+    border: 1px solid #1e40af;
+  }
+  #sim-time:empty { display: none; }
+
+  .help-overlay {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(26,31,46,0.95);
+    border: 1px solid #2a3142;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 15px;
+    color: #9ca3af;
+    backdrop-filter: blur(10px);
+  }
+  .help-overlay kbd {
+    background: #2a3142;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-family: "SF Mono", monospace;
+    font-size: 15px;
+    color: #e6e6e6;
+    margin: 0 2px;
+  }
+
+  .sample-btn.learn-btn {
+    background: linear-gradient(135deg, #1e3a5f 0%, #1a2e4a 100%);
+    border-color: #3b82f6;
+    color: #bfdbfe;
+  }
+  .sample-btn.learn-btn:hover {
+    background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+    border-color: #60a5fa;
+    color: white;
+  }
+
+  .lesson-panel {
+    position: absolute;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15,23,42,0.95);
+    backdrop-filter: blur(12px);
+    border: 1px solid #3b82f6;
+    border-radius: 12px;
+    padding: 14px 18px;
+    max-width: 520px;
+    width: calc(100% - 60px);
+    box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+    z-index: 50;
+    display: none;
+  }
+  .lesson-panel.active { display: block; }
+  .lesson-panel h3 { color: #60a5fa; font-size: 15px; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+  .lesson-panel p { font-size: 15px; color: #cbd5e1; line-height: 1.6; margin-bottom: 8px; }
+  .lesson-tip { background: rgba(59,130,246,0.15); border-left: 3px solid #3b82f6; padding: 6px 10px; border-radius: 4px; font-size: 15px; color: #93c5fd; margin-top: 6px; }
+  .lesson-close { position: absolute; top: 8px; right: 10px; background: transparent; border: none; color: #64748b; font-size: 17px; cursor: pointer; padding: 0; }
+  .lesson-close:hover { color: #e2e8f0; }
+  .truth-table { margin-top: 8px; font-family: "SF Mono", monospace; font-size: 15px; color: #cbd5e1; }
+  .truth-table table { border-collapse: collapse; margin-top: 4px; }
+  .truth-table td, .truth-table th { padding: 2px 8px; border: 1px solid #334155; text-align: center; }
+  .truth-table th { background: #1e293b; color: #60a5fa; }
+  .truth-table .on { color: #4ade80; font-weight: bold; }
+  .truth-table .off { color: #6b7280; }
+
+  .oscilloscope {
+    position: absolute;
+    bottom: 60px;
+    right: 16px;
+    background: rgba(8,12,20,0.96);
+    backdrop-filter: blur(12px);
+    border: 1px solid #1e293b;
+    border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    z-index: 40;
+    user-select: none;
+    width: 340px;
+    display: none;
+  }
+  .oscilloscope.active { display: block; }
+  .osc-header { padding: 8px 12px; border-bottom: 1px solid #1e293b; font-size: 15px; color: #cbd5e1; cursor: move; display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .osc-btn { background: transparent; border: 1px solid #334155; color: #94a3b8; padding: 2px 8px; border-radius: 4px; font-size: 15px; cursor: pointer; }
+  .osc-btn:hover { background: #1e293b; color: #e2e8f0; }
+  .osc-body { padding: 8px; }
+  .osc-body.collapsed { display: none; }
+  #oscCanvas { width: 320px; height: 160px; background: #020617; border-radius: 4px; display: block; }
+  .osc-controls { margin-top: 8px; font-size: 15px; color: #94a3b8; }
+  .osc-channels { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+  .osc-channel { display: flex; align-items: center; gap: 6px; padding: 4px 6px; background: #0f1729; border-radius: 4px; border-left: 3px solid; }
+  .osc-channel .ch-label { flex: 1; color: #cbd5e1; font-size: 15px; }
+  .osc-channel .ch-value { font-family: 'SF Mono', monospace; font-size: 15px; }
+  .osc-channel .ch-remove { background: transparent; border: none; color: #64748b; cursor: pointer; font-size: 15px; padding: 0 4px; }
+  .osc-channel .ch-remove:hover { color: #ef4444; }
+  .osc-empty { text-align: center; color: #475569; font-size: 15px; padding: 8px; font-style: italic; }
+  .osc-settings select { background: #0f1729; border: 1px solid #334155; color: #e2e8f0; padding: 2px 4px; border-radius: 3px; font-size: 15px; }
+
+  .probe-add-btn {
+    background: linear-gradient(135deg, #166534 0%, #15803d 100%);
+    border: 1px solid #22c55e;
+    color: white;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 15px;
+    cursor: pointer;
+    width: 100%;
+    margin-top: 8px;
+  }
+  .probe-add-btn:hover { background: linear-gradient(135deg, #15803d 0%, #16a34a 100%); }
+  .probe-add-btn:disabled { background: #334155; color: #94a3b8; border-color: #475569; cursor: not-allowed; }
+
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; z-index: 1000; }
+  .modal-bg.active { display: flex; }
+  .modal { background: #1a1f2e; border: 1px solid #2a3142; border-radius: 12px; padding: 24px; max-width: 500px; width: 90%; max-height: 85vh; overflow-y: auto; position: relative; }
+  .modal h2 { margin-bottom: 12px; color: #4ade80; padding-right: 36px; }
+  .modal-close { position: absolute; top: 14px; right: 14px; width: 28px; height: 28px; border-radius: 50%; background: #2a3142; border: none; color: #e6e6e6; font-size: 17px; cursor: pointer; display: flex; align-items: center; justify-content: center; line-height: 1; }
+  .modal-close:hover { background: #ef4444; }
+  .modal p { color: #9ca3af; line-height: 1.6; margin-bottom: 8px; font-size: 15px; }
+  .modal ul { margin: 8px 0 16px 20px; color: #9ca3af; font-size: 15px; line-height: 1.8; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Circuit Lab</div>
+  <div class="toolbar">
+    <div class="mode-switch">
+      <button onclick="setMode('schematic')" id="mode-schematic" class="mode-btn active">📐 回路図</button>
+      <button onclick="setMode('breadboard')" id="mode-breadboard" class="mode-btn">🔌 基板</button>
+    </div>
+    <div class="speed-control" title="シミュレーション速度">
+      <span class="speed-icon">⏱</span>
+      <input type="range" id="speedSlider" min="0" max="20" step="1" value="6" oninput="setSimSpeedFromSlider(this.value)">
+      <input type="text" id="speedLabel" class="speed-label" value="×1"
+        onfocus="this.select()"
+        oninput="setSimSpeedFromInputLive(this.value)"
+        onblur="setSimSpeedFromInput(this.value)"
+        onkeydown="if(event.key==='Enter'){setSimSpeedFromInput(this.value);this.blur();}">
+    </div>
+    <button onclick="openPhotoModal()" style="background:linear-gradient(135deg,#7c3aed 0%,#a855f7 100%);border-color:#a855f7;">📷 写真から作成</button>
+    <button onclick="saveCircuit()">💾 保存</button>
+    <button onclick="document.getElementById('loadModal').classList.add('active')">📂 読み込み</button>
+    <button onclick="oscShow()" id="oscShowBtn">📊 オシロ</button>
+    <button onclick="showHelp()">？ ヘルプ</button>
+    <button onclick="autoLayout()">⚏ 整列</button>
+    <button onclick="clearAll()" class="danger">クリア</button>
+    <button onclick="toggleSimulation()" id="simBtn" class="primary">▶ シミュレート</button>
+  </div>
+</header>
+
+<main>
+  <aside>
+    <div class="section-title">電源</div>
+    <div class="part" draggable="true" data-type="battery">
+      <div class="part-icon"><svg viewBox="0 0 40 20"><line x1="0" y1="10" x2="14" y2="10" stroke="#9ca3af" stroke-width="1.5"/><line x1="14" y1="2" x2="14" y2="18" stroke="#4ade80" stroke-width="2"/><line x1="20" y1="6" x2="20" y2="14" stroke="#9ca3af" stroke-width="1.5"/><line x1="26" y1="10" x2="40" y2="10" stroke="#9ca3af" stroke-width="1.5"/></svg></div>
+      電池
+    </div>
+
+    <div class="section-title">受動素子</div>
+    <div class="part" draggable="true" data-type="resistor">
+      <div class="part-icon"><svg viewBox="0 0 40 20"><line x1="0" y1="10" x2="8" y2="10" stroke="#9ca3af" stroke-width="1.5"/><polyline points="8,10 11,4 14,16 17,4 20,16 23,4 26,16 29,10" stroke="#fbbf24" stroke-width="1.5" fill="none"/><line x1="29" y1="10" x2="40" y2="10" stroke="#9ca3af" stroke-width="1.5"/></svg></div>
+      抵抗
+    </div>
+    <div class="part" draggable="true" data-type="capacitor">
+      <div class="part-icon"><svg viewBox="0 0 40 20"><line x1="0" y1="10" x2="17" y2="10" stroke="#9ca3af" stroke-width="1.5"/><line x1="17" y1="3" x2="17" y2="17" stroke="#60a5fa" stroke-width="2"/><line x1="23" y1="3" x2="23" y2="17" stroke="#60a5fa" stroke-width="2"/><line x1="23" y1="10" x2="40" y2="10" stroke="#9ca3af" stroke-width="1.5"/></svg></div>
+      コンデンサ
+    </div>
+    <div class="part" draggable="true" data-type="inductor">
+      <div class="part-icon"><svg viewBox="0 0 40 20"><line x1="0" y1="10" x2="6" y2="10" stroke="#9ca3af" stroke-width="1.5"/><path d="M6,10 Q9,2 12,10 Q15,18 18,10 Q21,2 24,10 Q27,18 30,10 Q33,2 36,10" stroke="#c084fc" stroke-width="1.5" fill="none"/><line x1="36" y1="10" x2="40" y2="10" stroke="#9ca3af" stroke-width="1.5"/></svg></div>
+      インダクタ
+    </div>
+    <div class="part" draggable="true" data-type="led">
+      <div class="part-icon"><svg viewBox="0 0 40 20"><line x1="0" y1="10" x2="14" y2="10" stroke="#9ca3af" stroke-width="1.5"/><polygon points="14,4 14,16 24,10" fill="#ef4444" stroke="#ef4444"/><line x1="24" y1="4" x2="24" y2="16" stroke="#ef4444" stroke-width="2"/><line x1="24" y1="10" x2="40" y2="10" stroke="#9ca3af" stroke-width="1.5"/></svg></div>
+      LED
+    </div>
+
+    <div class="section-title">能動素子</div>
+    <div class="part" draggable="true" data-type="diode">
+      <div class="part-icon"><svg viewBox="0 0 40 20"><line x1="0" y1="10" x2="14" y2="10" stroke="#9ca3af" stroke-width="1.5"/><polygon points="14,4 14,16 24,10" fill="#9ca3af" stroke="#9ca3af"/><line x1="24" y1="4" x2="24" y2="16" stroke="#9ca3af" stroke-width="2"/><line x1="24" y1="10" x2="40" y2="10" stroke="#9ca3af" stroke-width="1.5"/></svg></div>
+      ダイオード
+    </div>
+
+    <div class="part" draggable="true" data-type="mosfet_n">
+      <div class="part-icon"><svg viewBox="0 0 40 28"><line x1="0" y1="14" x2="14" y2="14" stroke="#34d399" stroke-width="1.5"/><line x1="14" y1="4" x2="14" y2="24" stroke="#34d399" stroke-width="2"/><line x1="18" y1="6" x2="18" y2="22" stroke="#34d399" stroke-width="2.5"/><line x1="18" y1="8" x2="38" y2="2" stroke="#34d399" stroke-width="1.5"/><line x1="18" y1="20" x2="38" y2="26" stroke="#34d399" stroke-width="1.5"/><polygon points="32,23 38,26 34,20" fill="#34d399"/></svg></div>
+      NMOS
+    </div>
+    <div class="part" draggable="true" data-type="mosfet_p">
+      <div class="part-icon"><svg viewBox="0 0 40 28"><line x1="0" y1="14" x2="14" y2="14" stroke="#a78bfa" stroke-width="1.5"/><line x1="14" y1="4" x2="14" y2="24" stroke="#a78bfa" stroke-width="2"/><line x1="18" y1="6" x2="18" y2="22" stroke="#a78bfa" stroke-width="2.5"/><line x1="18" y1="8" x2="38" y2="2" stroke="#a78bfa" stroke-width="1.5"/><line x1="18" y1="20" x2="38" y2="26" stroke="#a78bfa" stroke-width="1.5"/><polygon points="22,8 18,8 22,14" fill="#a78bfa"/></svg></div>
+      PMOS
+    </div>
+    <div class="part" draggable="true" data-type="npn">
+      <div class="part-icon"><svg viewBox="0 0 40 28"><line x1="14" y1="14" x2="26" y2="14" stroke="#60a5fa" stroke-width="1.5"/><line x1="26" y1="4" x2="26" y2="24" stroke="#60a5fa" stroke-width="2"/><line x1="26" y1="8" x2="40" y2="2" stroke="#60a5fa" stroke-width="1.5"/><line x1="26" y1="20" x2="40" y2="26" stroke="#60a5fa" stroke-width="1.5"/><polygon points="34,23 40,26 37,20" fill="#60a5fa"/></svg></div>
+      NPN Tr
+    </div>
+    <div class="part" draggable="true" data-type="pnp">
+      <div class="part-icon"><svg viewBox="0 0 40 28"><line x1="14" y1="14" x2="26" y2="14" stroke="#f472b6" stroke-width="1.5"/><line x1="26" y1="4" x2="26" y2="24" stroke="#f472b6" stroke-width="2"/><line x1="26" y1="8" x2="40" y2="2" stroke="#f472b6" stroke-width="1.5"/><line x1="26" y1="20" x2="40" y2="26" stroke="#f472b6" stroke-width="1.5"/><polygon points="28,9 26,8 29,14" fill="#f472b6"/></svg></div>
+      PNP Tr
+    </div>
+    <div class="part" draggable="true" data-type="timer555">
+      <div class="part-icon"><svg viewBox="0 0 40 28"><rect x="6" y="3" width="28" height="22" rx="3" fill="none" stroke="#f59e0b" stroke-width="1.5"/><text x="20" y="17" font-size="8" fill="#f59e0b" text-anchor="middle" font-weight="bold">555</text><line x1="0" y1="8" x2="6" y2="8" stroke="#f59e0b" stroke-width="1.2"/><line x1="0" y1="19" x2="6" y2="19" stroke="#f59e0b" stroke-width="1.2"/></svg></div>
+      555タイマー
+    </div>
+    <div class="part" draggable="true" data-type="opamp">
+      <div class="part-icon"><svg viewBox="0 0 40 28"><polygon points="4,4 4,24 36,14" fill="none" stroke="#fb923c" stroke-width="1.5"/><line x1="0" y1="9" x2="10" y2="9" stroke="#fb923c" stroke-width="1.2"/><line x1="0" y1="19" x2="10" y2="19" stroke="#fb923c" stroke-width="1.2"/><line x1="30" y1="14" x2="40" y2="14" stroke="#fb923c" stroke-width="1.2"/></svg></div>
+      オペアンプ
+    </div>
+
+    <div class="section-title">入力</div>
+    <div class="part" draggable="true" data-type="switch">
+      <div class="part-icon"><svg viewBox="0 0 40 20"><line x1="0" y1="10" x2="12" y2="10" stroke="#9ca3af" stroke-width="1.5"/><circle cx="12" cy="10" r="2" fill="#9ca3af"/><line x1="12" y1="10" x2="26" y2="4" stroke="#9ca3af" stroke-width="1.5"/><circle cx="28" cy="10" r="2" fill="#9ca3af"/><line x1="28" y1="10" x2="40" y2="10" stroke="#9ca3af" stroke-width="1.5"/></svg></div>
+      スイッチ
+    </div>
+
+    <div class="section-title">サンプル回路</div>
+    <button class="sample-btn" onclick="loadSample('basic')">💡 LED点灯回路</button>
+    <button class="sample-btn" onclick="loadSample('divider')">📐 分圧回路</button>
+    <button class="sample-btn" onclick="loadSample('parallel')">🔀 並列回路</button>
+    <button class="sample-btn" onclick="loadSample('series')">➡️ 直列LED</button>
+    <button class="sample-btn" onclick="loadSample('rc')">⏱️ RC回路（充放電）</button>
+    <button class="sample-btn" onclick="loadSample('lc')">〰️ LC発振回路</button>
+    <button class="sample-btn tr-btn" onclick="loadSample('timer555_blink')">⏱️ 555 点滅回路</button>
+    <button class="sample-btn" onclick="loadSample('npn_sw')">🔵 NPN スイッチング</button>
+    <button class="sample-btn" onclick="loadSample('npn_amp')">📈 NPN 増幅回路</button>
+    <button class="sample-btn" onclick="loadSample('pnp_sw')">🔴 PNP スイッチング</button>
+
+    <div class="section-title">🎓 学習モード</div>
+    <button class="sample-btn learn-btn" onclick="loadLearning('and')">🔗 AND（直列スイッチ）</button>
+    <button class="sample-btn learn-btn" onclick="loadLearning('or')">🔀 OR（並列スイッチ）</button>
+    <button class="sample-btn learn-btn" onclick="loadLearning('twoled')">🚦 2個LED選択</button>
+    <button class="sample-btn learn-btn" onclick="loadLearning('threeswitch')">🎚️ 3スイッチ実験</button>
+  </aside>
+
+  <div class="canvas-wrap">
+    <canvas id="canvas"></canvas>
+    <div class="tooltip" id="tooltip"></div>
+
+    <div class="oscilloscope" id="oscilloscope">
+      <div class="osc-header" id="oscHeader">
+        <span style="color:#4ade80;">📊 オシロスコープ</span>
+        <span style="margin-left:auto;display:flex;gap:6px;">
+          <button onclick="oscClear()" class="osc-btn" title="波形クリア">🧹</button>
+          <button onclick="oscToggle()" class="osc-btn" id="oscToggleBtn" title="折りたたみ">−</button>
+        </span>
+      </div>
+      <div class="osc-body" id="oscBody">
+        <canvas id="oscCanvas" width="320" height="160"></canvas>
+        <div class="osc-controls">
+          <div class="osc-channels" id="oscChannels"></div>
+          <div class="osc-settings">
+            <label>時間軸: <select id="oscTimeBase" onchange="oscSetTimeBase()">
+              <option value="1">1秒</option>
+              <option value="5" selected>5秒</option>
+              <option value="10">10秒</option>
+              <option value="30">30秒</option>
+            </select></label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="lesson-panel" id="lessonPanel">
+      <button class="lesson-close" onclick="closeLesson()">✕</button>
+      <h3 id="lessonTitle">学習モード</h3>
+      <p id="lessonDescription"></p>
+      <div class="lesson-tip" id="lessonTip"></div>
+      <div class="truth-table" id="lessonTable"></div>
+    </div>
+    <div class="help-overlay" id="helpOverlay">
+      <kbd>クリック/ドラッグ</kbd> 部品を配置　
+      <kbd>端子クリック</kbd> 配線　
+      <kbd>右クリック</kbd> 削除　
+      <kbd>R</kbd> 回転　
+      <kbd>S</kbd> スイッチ切替
+    </div>
+  </div>
+
+  <div class="right-panel">
+    <div class="section-title">プロパティ</div>
+    <div id="properties">
+      <p style="color:#6b7280;font-size:15px;">部品を選択してください</p>
+    </div>
+
+    <div class="section-title" style="margin-top:20px;">回路情報</div>
+    <div class="info-row"><span class="label">部品数</span><span class="value" id="info-parts">0</span></div>
+    <div class="info-row"><span class="label">配線数</span><span class="value" id="info-wires">0</span></div>
+    <div class="info-row"><span class="label">状態</span><span class="value" id="info-status">停止中</span></div>
+
+    <div class="section-title" style="margin-top:20px;">測定値</div>
+    <div id="measurements" style="font-size:15px;color:#9ca3af;">
+      シミュレーション開始で表示
+    </div>
+  </div>
+</main>
+
+<div class="status-bar">
+  <span id="status-msg">部品をキャンバスにドラッグして回路を作りましょう</span>
+  <span id="sim-time"></span>
+  <span style="margin-left:auto;" id="coord-display"></span>
+</div>
+
+<div class="modal-bg" id="photoModal">
+  <div class="modal" style="max-width:600px;">
+    <button class="modal-close" onclick="closePhotoModal()">✕</button>
+    <h2>📷 写真から回路を作成</h2>
+    <p>実物の電子回路の写真をアップロードすると、AIが解析して回路をシミュレートできる形に変換します。</p>
+    <div id="photoUploadArea" style="border:2px dashed #2a3142;border-radius:8px;padding:30px;text-align:center;cursor:pointer;transition:all 0.2s;">
+      <input type="file" id="photoInput" accept="image/*" style="display:none;" onchange="handlePhotoSelect(event)">
+      <div id="photoPlaceholder">
+        <div style="font-size:48px;margin-bottom:12px;">📸</div>
+        <div style="color:#e6e6e6;margin-bottom:8px;font-weight:500;">写真を選択またはドロップ</div>
+        <div style="margin-top:16px;">
+          <button onclick="document.getElementById('photoInput').click()" class="primary">写真を選ぶ</button>
+        </div>
+      </div>
+      <img id="photoPreview" style="display:none;max-width:100%;max-height:300px;border-radius:6px;">
+    </div>
+    <div id="photoStatus" style="margin-top:12px;font-size:15px;color:#9ca3af;min-height:20px;"></div>
+    <div id="photoActions" style="margin-top:16px;display:none;gap:8px;justify-content:flex-end;">
+      <button onclick="resetPhotoModal()">別の写真</button>
+      <button onclick="analyzePhoto()" class="primary" id="analyzeBtn">🔍 AIで解析</button>
+    </div>
+    <p style="text-align:right;margin-top:16px;"><button onclick="closePhotoModal()">キャンセル</button></p>
+  </div>
+</div>
+
+<div class="modal-bg" id="clearModal">
+  <div class="modal" style="max-width:360px;">
+    <h2 style="color:#ef4444;margin-bottom:12px;">🗑 クリア確認</h2>
+    <p style="color:#9ca3af;margin-bottom:20px;">すべての部品と配線を削除します。この操作は元に戻せません。</p>
+    <div style="display:flex;gap:10px;">
+      <button onclick="document.getElementById('clearModal').classList.remove('active')" style="flex:1;">キャンセル</button>
+      <button onclick="doClear()" style="flex:1;background:#dc2626;border-color:#dc2626;">削除する</button>
+    </div>
+  </div>
+</div>
+<div class="modal-bg" id="saveModal">
+  <div class="modal" style="max-width:560px;">
+    <button class="modal-close" onclick="document.getElementById('saveModal').classList.remove('active')">✕</button>
+    <h2 style="color:#4ade80;margin-bottom:8px;">💾 回路を保存</h2>
+    <p style="font-size:13px;color:#9ca3af;margin-bottom:8px;">下のテキストをコピーして .json ファイルに保存してください</p>
+    <textarea id="saveText" style="width:100%;height:200px;background:#0a0e14;color:#4ade80;border:1px solid #2a3142;border-radius:6px;padding:8px;font-family:monospace;font-size:11px;resize:vertical;" readonly></textarea>
+    <button onclick="copySaveText()" style="margin-top:8px;width:100%;background:#16a34a;border-color:#16a34a;padding:8px;">📋 クリップボードにコピー</button>
+  </div>
+</div>
+<div class="modal-bg" id="loadModal">
+  <div class="modal" style="max-width:560px;">
+    <button class="modal-close" onclick="document.getElementById('loadModal').classList.remove('active')">✕</button>
+    <h2 style="color:#60a5fa;margin-bottom:8px;">📂 回路を読み込み</h2>
+    <p style="font-size:13px;color:#9ca3af;margin-bottom:8px;">保存したJSONテキストを下に貼り付けてください</p>
+    <textarea id="loadText" style="width:100%;height:200px;background:#0a0e14;color:#e6e6e6;border:1px solid #2a3142;border-radius:6px;padding:8px;font-family:monospace;font-size:11px;resize:vertical;" placeholder="ここにJSONを貼り付け..."></textarea>
+    <button onclick="doLoadCircuit()" style="margin-top:8px;width:100%;background:#1d4ed8;border-color:#1d4ed8;padding:8px;">📂 読み込む</button>
+  </div>
+</div>
+<div class="modal-bg" id="helpModal">
+  <div class="modal">
+    <button class="modal-close" onclick="hideHelp()">✕</button>
+    <h2>Circuit Lab の使い方</h2>
+    <p><strong style="color:#4ade80;">基本操作</strong></p>
+    <ul>
+      <li>左パネルから部品をキャンバスへドラッグ</li>
+      <li>部品の端子（小さい丸）をクリックすると配線開始</li>
+      <li>右クリックで部品や配線を削除</li>
+      <li>キャンバス上でドラッグして部品を移動</li>
+    </ul>
+    <p><strong style="color:#4ade80;">LED点灯のポイント</strong></p>
+    <ul>
+      <li>電池(+) → 抵抗 → LED(A) → LED(K) → 電池(-) の順に接続</li>
+      <li>LEDの順方向電圧(Vf=2V)より大きな電圧が必要</li>
+      <li>抵抗は電流制限のため必須（省くとLEDが壊れる）</li>
+      <li>「💡 LED点灯回路」サンプルで動作確認できます</li>
+    </ul>
+    <p style="text-align:right;margin-top:16px;"><button onclick="hideHelp()">閉じる</button></p>
+  </div>
+</div>
+
+<script>
+// ========== グローバル状態 ==========
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+let components = [];
+let wires = [];
+let selectedComp = null;
+let draggingComp = null;
+let dragOffset = {x:0, y:0};
+let pendingWire = null;
+let mousePos = {x:0, y:0};
+let isSimulating = false;
+let nextId = 1;
+let nodeVoltages = {};
+let snapToGrid = true;
+let viewMode = 'schematic';
+let simTime = 0;
+let simDt = 0.001;
+let simSpeed = 1.0;
+const GRID = 20;
+
+function setMode(mode) {
+  viewMode = mode;
+  document.getElementById('mode-schematic').classList.toggle('active', mode === 'schematic');
+  document.getElementById('mode-breadboard').classList.toggle('active', mode === 'breadboard');
+  draw();
+}
+
+const SPEED_PRESETS = [
+  0.05, 0.1, 0.2, 0.3, 0.5, 0.75,
+  1, 1.25, 1.5, 2, 2.5, 3,
+  5, 7, 10, 15, 20, 30,
+  50, 75, 100
+];
+
+function formatSpeed(s) {
+  if (s >= 10) return '×' + s.toFixed(0);
+  if (s >= 1) return '×' + (s % 1 === 0 ? s.toFixed(0) : s.toFixed(2).replace(/\.?0+$/, ''));
+  return '×' + s.toString();
+}
+
+function setSimSpeedFromSlider(val) {
+  const idx = Math.max(0, Math.min(SPEED_PRESETS.length - 1, Math.round(parseFloat(val))));
+  simSpeed = SPEED_PRESETS[idx];
+  const label = document.getElementById('speedLabel');
+  if (label && document.activeElement !== label) label.value = formatSpeed(simSpeed);
+}
+
+function setSimSpeedFromInputLive(val) {
+  const cleaned = String(val).replace(/[×x✕\s]/gi, '').trim();
+  if (cleaned === '' || cleaned === '.' || cleaned === '-') return;
+  const num = parseFloat(cleaned);
+  if (isNaN(num) || num <= 0) return;
+  simSpeed = Math.max(0.0001, Math.min(10000, num));
+  const slider = document.getElementById('speedSlider');
+  if (slider) {
+    let bestIdx = 0, bestDiff = Infinity;
+    SPEED_PRESETS.forEach((s, i) => {
+      const diff = Math.abs(Math.log(s) - Math.log(simSpeed));
+      if (diff < bestDiff) { bestDiff = diff; bestIdx = i; }
+    });
+    slider.value = bestIdx;
+  }
+}
+
+function setSimSpeedFromInput(val) {
+  const cleaned = String(val).replace(/[×x✕\s]/gi, '').trim();
+  let num = parseFloat(cleaned);
+  if (isNaN(num) || num <= 0) {
+    document.getElementById('speedLabel').value = formatSpeed(simSpeed);
+    return;
+  }
+  num = Math.max(0.0001, Math.min(10000, num));
+  simSpeed = num;
+  document.getElementById('speedLabel').value = formatSpeed(simSpeed);
+  const slider = document.getElementById('speedSlider');
+  if (slider) {
+    let bestIdx = 0, bestDiff = Infinity;
+    SPEED_PRESETS.forEach((s, i) => {
+      const diff = Math.abs(Math.log(s) - Math.log(num));
+      if (diff < bestDiff) { bestDiff = diff; bestIdx = i; }
+    });
+    slider.value = bestIdx;
+  }
+}
+
+// ========== Canvas resize ==========
+function resizeCanvas() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width;
+  canvas.height = rect.height;
+  components.forEach(c => {
+    const def = COMPONENT_DEFS[c.type];
+    c.x = Math.max(def.w/2 + 10, Math.min(canvas.width - def.w/2 - 10, c.x));
+    c.y = Math.max(def.h/2 + 10, Math.min(canvas.height - def.h/2 - 10, c.y));
+  });
+  draw();
+}
+window.addEventListener('resize', resizeCanvas);
+
+// ========== Component definitions ==========
+const COMPONENT_DEFS = {
+  battery:   { name:'電池',      w:80, h:50, defaultProps:{voltage:9},              terminals:[{x:-40,y:0,name:'+'},{x:40,y:0,name:'-'}],  description:'直流電源' },
+  resistor:  { name:'抵抗',      w:80, h:40, defaultProps:{resistance:1000},        terminals:[{x:-40,y:0,name:'a'},{x:40,y:0,name:'b'}],  description:'電流を制限する素子' },
+  inductor:  { name:'インダクタ', w:80, h:40, defaultProps:{inductance:0.001}, terminals:[{x:-40,y:0,name:'a'},{x:40,y:0,name:'b'}], description:'コイル（H）' },
+  capacitor: { name:'コンデンサ', w:80, h:40, defaultProps:{capacitance:0.0001,initialVoltage:0}, terminals:[{x:-40,y:0,name:'a'},{x:40,y:0,name:'b'}], description:'電荷を蓄える素子' },
+  diode:     { name:'ダイオード', w:70, h:40, defaultProps:{forwardVoltage:0.7},     terminals:[{x:-35,y:0,name:'A'},{x:35,y:0,name:'K'}],  description:'一方向にだけ電流を流す(A→K)' },
+  led:       { name:'LED',       w:70, h:50, defaultProps:{color:'#ef4444',forwardVoltage:2.0}, terminals:[{x:-35,y:0,name:'A'},{x:35,y:0,name:'K'}], description:'発光ダイオード（A:アノード, K:カソード）' },
+  switch:    { name:'スイッチ',   w:80, h:40, defaultProps:{closed:false},           terminals:[{x:-40,y:0,name:'a'},{x:40,y:0,name:'b'}],  description:'クリックでON/OFF' },
+  timer555:  { name:'555タイマー', w:70, h:80, defaultProps:{ra:10000, rb:47000, cap:0.00001}, terminals:[{x:-35,y:-25,name:'Vcc'},{x:-35,y:25,name:'GND'},{x:35,y:0,name:'OUT'}], description:'非安定マルチバイブレータ（点滅）RA・RB・Cはプロパティで設定' },
+  opamp:     { name:'オペアンプ', w:70, h:80, defaultProps:{gain:100000, vcc:15}, terminals:[{x:-35,y:-20,name:'+'},{x:-35,y:20,name:'-'},{x:35,y:0,name:'out'},{x:0,y:-40,name:'Vcc'},{x:0,y:40,name:'GND'}], description:'理想オペアンプ（+/- 入力, out 出力）' },
+  mosfet_n:  { name:'NMOS',      w:60, h:70, defaultProps:{vth:2.0, rds:10},   terminals:[{x:0,y:-35,name:'D'},{x:-30,y:10,name:'G'},{x:0,y:35,name:'S'}], description:'NチャネルMOSFET（D:ドレイン G:ゲート S:ソース）' },
+  mosfet_p:  { name:'PMOS',      w:60, h:70, defaultProps:{vth:2.0, rds:10},   terminals:[{x:0,y:-35,name:'D'},{x:-30,y:10,name:'G'},{x:0,y:35,name:'S'}], description:'PチャネルMOSFET（D:ドレイン G:ゲート S:ソース）' },
+  npn:       { name:'NPN Tr',    w:60, h:70, defaultProps:{hfe:100, vbe:0.6},        terminals:[{x:0,y:-35,name:'C'},{x:-30,y:20,name:'B'},{x:0,y:35,name:'E'}], description:'NPNトランジスタ（C:コレクタ B:ベース E:エミッタ）' },
+  pnp:       { name:'PNP Tr',    w:60, h:70, defaultProps:{hfe:100, vbe:0.6},        terminals:[{x:0,y:-35,name:'C'},{x:-30,y:20,name:'B'},{x:0,y:35,name:'E'}], description:'PNPトランジスタ（C:コレクタ B:ベース E:エミッタ）' }
+};
+
+// ========== Drag & drop from sidebar ==========
+document.querySelectorAll('.part').forEach(part => {
+  part.addEventListener('dragstart', e => { e.dataTransfer.setData('type', part.dataset.type); _pendingPlace=null; document.querySelectorAll('.part').forEach(q=>q.classList.remove('placing')); });
+  part.addEventListener('click', () => {
+    _pendingPlace = part.dataset.type;
+    document.querySelectorAll('.part').forEach(q => q.classList.remove('placing'));
+    part.classList.add('placing');
+    canvas.style.cursor = 'copy';
+    document.getElementById('status-msg').textContent =
+      (COMPONENT_DEFS[_pendingPlace]?.name || _pendingPlace) + ' をクリックで配置（Shiftで連続、Escでキャンセル）';
+  });
+});
+canvas.addEventListener('dragover', e => e.preventDefault());
+canvas.addEventListener('drop', e => {
+  e.preventDefault();
+  const type = e.dataTransfer.getData('type');
+  if (!type) return;
+  const rect = canvas.getBoundingClientRect();
+  let x = e.clientX - rect.left;
+  let y = e.clientY - rect.top;
+  if (snapToGrid) { x = Math.round(x/GRID)*GRID; y = Math.round(y/GRID)*GRID; }
+  addComponent(type, x, y);
+});
+
+function addComponent(type, x, y, opts) {
+  const def = COMPONENT_DEFS[type];
+  if (!def) return null;
+  if (!opts || opts.clamp !== false) {
+    x = Math.max(def.w/2 + 10, Math.min(canvas.width - def.w/2 - 10, x));
+    y = Math.max(def.h/2 + 10, Math.min(canvas.height - def.h/2 - 10, y));
+  }
+  const comp = {
+    id: nextId++,
+    type, x, y,
+    rotation: 0,
+    props: {...def.defaultProps},
+    terminals: def.terminals.map((t,i) => ({...t, id:i}))
+  };
+  components.push(comp);
+  selectedComp = comp;
+  updateInfo();
+  updateProperties();
+  draw();
+  return comp;
+}
+
+// ========== Mouse handling ==========
+canvas.addEventListener('mousedown', e => {
+  if (e.button !== 0) return;
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+
+  // クリック配置モード
+  if (_pendingPlace) {
+    let px = mx, py = my;
+    if (snapToGrid) { px = Math.round(px/GRID)*GRID; py = Math.round(py/GRID)*GRID; }
+    addComponent(_pendingPlace, px, py);
+    if (isSimulating) simulate();
+    if (!e.shiftKey) {
+      _pendingPlace = null;
+      document.querySelectorAll('.part').forEach(q => q.classList.remove('placing'));
+      canvas.style.cursor = 'crosshair';
+      document.getElementById('status-msg').textContent = '部品をキャンバスにクリックまたはドラッグして配置';
+    }
+    return;
+  }
+
+  const terminal = findTerminalAt(mx, my);
+  if (terminal) {
+    if (pendingWire) {
+      if (pendingWire.compId !== terminal.compId || pendingWire.terminal !== terminal.terminal) {
+        wires.push({ id:nextId++, from:{compId:pendingWire.compId,terminal:pendingWire.terminal}, to:{compId:terminal.compId,terminal:terminal.terminal}, current:0, voltage:0 });
+        if (isSimulating) simulate();
+      }
+      pendingWire = null;
+    } else {
+      pendingWire = {compId:terminal.compId, terminal:terminal.terminal, x:terminal.x, y:terminal.y};
+    }
+    updateInfo(); draw(); return;
+  }
+
+  const comp = findComponentAt(mx, my);
+  if (comp) {
+    if (comp.type === 'switch') { comp.props.closed = !comp.props.closed; if (isSimulating) simulate(); draw(); }
+    selectedComp = comp;
+    draggingComp = comp;
+    dragOffset = {x:mx - comp.x, y:my - comp.y};
+    updateProperties(); draw(); return;
+  }
+
+  pendingWire = null; selectedComp = null; updateProperties(); draw();
+});
+
+canvas.addEventListener('mousemove', e => {
+  const rect = canvas.getBoundingClientRect();
+  mousePos.x = e.clientX - rect.left;
+  mousePos.y = e.clientY - rect.top;
+  document.getElementById('coord-display').textContent = `(${Math.round(mousePos.x)}, ${Math.round(mousePos.y)})`;
+
+  if (draggingComp) {
+    let nx = mousePos.x - dragOffset.x;
+    let ny = mousePos.y - dragOffset.y;
+    if (snapToGrid) { nx = Math.round(nx/GRID)*GRID; ny = Math.round(ny/GRID)*GRID; }
+    draggingComp.x = nx; draggingComp.y = ny;
+    // 端子スナップ
+    const SNAP_R=20;
+    let bestDist=SNAP_R, snapDx=0, snapDy=0;
+    draggingComp.terminals.forEach((_,ti)=>{
+      const tp=getTerminalPos(draggingComp,ti);
+      components.forEach(other=>{
+        if(other.id===draggingComp.id)return;
+        other.terminals.forEach((_,oi)=>{
+          const op=getTerminalPos(other,oi);
+          const d=Math.hypot(tp.x-op.x,tp.y-op.y);
+          if(d<bestDist){bestDist=d;snapDx=op.x-tp.x;snapDy=op.y-tp.y;}
+        });
+      });
+    });
+    if(bestDist<SNAP_R){draggingComp.x+=snapDx;draggingComp.y+=snapDy;}
+    if (isSimulating) simulate();
+    draw(); return;
+  }
+
+  const tooltip = document.getElementById('tooltip');
+  const comp = findComponentAt(mousePos.x, mousePos.y);
+  const term = findTerminalAt(mousePos.x, mousePos.y);
+  _hoverTerm = term;
+  const hoveredWire = !comp && !term ? findWireAt(mousePos.x, mousePos.y) : null;
+  let wireChanged = false;
+  wires.forEach(w => { const was = w._hovered; w._hovered = (w === hoveredWire); if (was !== w._hovered) wireChanged = true; });
+  if (wireChanged) draw();
+
+  if (term) {
+    const c = components.find(c=>c.id===term.compId);
+    tooltip.style.display = 'block'; tooltip.style.left = (e.clientX+12)+'px'; tooltip.style.top = (e.clientY+12)+'px';
+    tooltip.textContent = `${COMPONENT_DEFS[c.type].name} 端子: ${term.name}`;
+  } else if (comp) {
+    tooltip.style.display = 'block'; tooltip.style.left = (e.clientX+12)+'px'; tooltip.style.top = (e.clientY+12)+'px';
+    const def = COMPONENT_DEFS[comp.type];
+    let info = def.description;
+    if (comp.type === 'resistor') info += ` (${formatValue(comp.props.resistance,'Ω')})`;
+    if (comp.type === 'battery') info += ` (${comp.props.voltage}V)`;
+    if (comp.type === 'switch') info += ` [${comp.props.closed?'ON':'OFF'}]`;
+    tooltip.textContent = info;
+  } else if (hoveredWire) {
+    tooltip.style.display = 'block'; tooltip.style.left = (e.clientX+12)+'px'; tooltip.style.top = (e.clientY+12)+'px';
+    tooltip.textContent = '右クリックで配線を削除';
+  } else { tooltip.style.display = 'none'; }
+
+  if (pendingWire) draw();
+});
+
+canvas.addEventListener('mouseleave', () => { document.getElementById('tooltip').style.display = 'none'; });
+canvas.addEventListener('mouseup', () => { draggingComp = null; });
+
+canvas.addEventListener('contextmenu', e => {
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  const wire = findWireAt(mx, my);
+  if (wire) { wires = wires.filter(w=>w.id!==wire.id); if (isSimulating) simulate(); updateInfo(); draw(); return; }
+  const comp = findComponentAt(mx, my);
+  if (comp) {
+    components = components.filter(c=>c.id!==comp.id);
+    wires = wires.filter(w=>w.from.compId!==comp.id&&w.to.compId!==comp.id);
+    if (selectedComp===comp) selectedComp=null;
+    if (isSimulating) simulate(); updateInfo(); updateProperties(); draw();
+  }
+});
+
+document.addEventListener('keydown', e => {
+  if ((e.key==='Delete'||e.key==='Backspace') && selectedComp && document.activeElement.tagName!=='INPUT') {
+    components = components.filter(c=>c.id!==selectedComp.id);
+    wires = wires.filter(w=>w.from.compId!==selectedComp.id&&w.to.compId!==selectedComp.id);
+    selectedComp=null; if (isSimulating) simulate(); updateInfo(); updateProperties(); draw();
+  }
+  if ((e.key==='r'||e.key==='R') && selectedComp && document.activeElement.tagName!=='INPUT') {
+    selectedComp.rotation=((selectedComp.rotation||0)+90)%360;
+    if(isSimulating)simulate(); draw();
+  }
+  if ((e.key==='s'||e.key==='S') && selectedComp && selectedComp.type==='switch' && document.activeElement.tagName!=='INPUT') {
+    selectedComp.props.closed=!selectedComp.props.closed; if (isSimulating) simulate(); draw();
+  }
+  if (e.key==='Escape') { pendingWire=null; draw(); }
+});
+
+// ========== Find helpers ==========
+function getTerminalPos(comp, terminalId) {
+  const t = comp.terminals[terminalId];
+  const r = (comp.rotation||0)*Math.PI/180;
+  const cos=Math.cos(r), sin=Math.sin(r);
+  return {x:comp.x+t.x*cos-t.y*sin, y:comp.y+t.x*sin+t.y*cos};
+}
+
+function findTerminalAt(x, y) {
+  for (const c of components) {
+    for (let i = 0; i < c.terminals.length; i++) {
+      const tp = getTerminalPos(c, i);
+      if (Math.hypot(tp.x-x, tp.y-y) < 12) return {compId:c.id, terminal:i, x:tp.x, y:tp.y, name:c.terminals[i].name};
+    }
+  }
+  return null;
+}
+
+function findComponentAt(x, y) {
+  for (let i = components.length-1; i >= 0; i--) {
+    const c = components[i];
+    const def = COMPONENT_DEFS[c.type]; if(!def)continue;
+    const r=-(c.rotation||0)*Math.PI/180, cos=Math.cos(r), sin=Math.sin(r);
+    const dx=x-c.x, dy=y-c.y;
+    const lx=dx*cos-dy*sin, ly=dx*sin+dy*cos;
+    if (Math.abs(lx)<def.w/2 && Math.abs(ly)<def.h/2) return c;
+  }
+  return null;
+}
+
+function findWireAt(x, y) {
+  const TOL = 10;
+  let best = null, bestDist = TOL;
+  for (const w of wires) {
+    const c1 = components.find(c=>c.id===w.from.compId);
+    const c2 = components.find(c=>c.id===w.to.compId);
+    if (!c1||!c2) continue;
+    const pts = buildWirePath(c1, w.from.terminal, c2, w.to.terminal, 0);
+    for (let i = 0; i < pts.length-1; i++) {
+      const x1=pts[i].x, y1=pts[i].y, x2=pts[i+1].x, y2=pts[i+1].y;
+      const A=x-x1, B=y-y1, C=x2-x1, D=y2-y1;
+      const dot=A*C+B*D, len=C*C+D*D;
+      let param=len?dot/len:-1;
+      param=Math.max(0,Math.min(1,param));
+      const dist=Math.hypot(x-(x1+param*C), y-(y1+param*D));
+      if (dist<bestDist) { bestDist=dist; best=w; }
+    }
+  }
+  return best;
+}
+
+// ========== Drawing ==========
+let _wireColorCache = null;
+
+function draw() {
+  _wireColorCache = null;
+  if (viewMode === 'breadboard') {
+    drawBreadboardBackground();
+  } else {
+    ctx.fillStyle = '#0a0e14';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = '#141a26'; ctx.lineWidth = 1;
+    for (let x = 0; x < canvas.width; x += GRID) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,canvas.height); ctx.stroke(); }
+    for (let y = 0; y < canvas.height; y += GRID) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(canvas.width,y); ctx.stroke(); }
+  }
+  wires.forEach(w => drawWire(w));
+  drawJunctions();
+  if (pendingWire && _hoverTerm) {
+    const _htc=components.find(c=>c.id===_hoverTerm.compId);
+    if(_htc){const _tp=getTerminalPos(_htc,_hoverTerm.terminal);ctx.strokeStyle='#4ade80';ctx.lineWidth=3;ctx.shadowColor='#4ade80';ctx.shadowBlur=14;ctx.beginPath();ctx.arc(_tp.x,_tp.y,12,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;}
+  }
+  if (pendingWire) {
+    ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2; ctx.setLineDash([4,4]);
+    ctx.beginPath(); ctx.moveTo(pendingWire.x, pendingWire.y); ctx.lineTo(mousePos.x, mousePos.y); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  components.forEach(c => drawComponent(c));
+}
+
+function drawBreadboardBackground() {
+  ctx.fillStyle = '#1a1f2e';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const padX=30, padY=30, bw=canvas.width-padX*2, bh=canvas.height-padY*2;
+  ctx.fillStyle = '#e8dcc4';
+  roundRect(ctx, padX, padY, bw, bh, 8); ctx.fill();
+  const holeSpacing = 20;
+  ctx.fillStyle = '#1a1410';
+  for (let x = padX+30; x < padX+bw-20; x += holeSpacing) {
+    for (let r = 0; r < 5; r++) {
+      const y = padY+60+r*12;
+      ctx.beginPath(); ctx.arc(x, y, 1.8, 0, Math.PI*2); ctx.fill();
+    }
+    for (let r = 0; r < 5; r++) {
+      const y = padY+bh/2+10+r*12;
+      ctx.beginPath(); ctx.arc(x, y, 1.8, 0, Math.PI*2); ctx.fill();
+    }
+  }
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r, y); ctx.lineTo(x+w-r, y); ctx.quadraticCurveTo(x+w, y, x+w, y+r);
+  ctx.lineTo(x+w, y+h-r); ctx.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+  ctx.lineTo(x+r, y+h); ctx.quadraticCurveTo(x, y+h, x, y+h-r);
+  ctx.lineTo(x, y+r); ctx.quadraticCurveTo(x, y, x+r, y);
+  ctx.closePath();
+}
+
+// ===== NODE COLOR SYSTEM =====
+function getNodeColors() {
+  const {pinToNode, count} = buildNodes();
+  const palette = ['#f87171','#fbbf24','#4ade80','#60a5fa','#c084fc','#f472b6','#22d3ee','#fb923c','#a3e635','#94a3b8'];
+  const nodeColor = {};
+  for (let i = 0; i < count; i++) nodeColor[i] = palette[i % palette.length];
+  return {pinToNode, nodeColor};
+}
+
+function rebuildWireColorCache() { _wireColorCache = getNodeColors(); }
+
+function getWireColor(w) {
+  if (!_wireColorCache) rebuildWireColorCache();
+  const {pinToNode, nodeColor} = _wireColorCache;
+  const node = pinToNode[`${w.from.compId}:${w.from.terminal}`];
+  return nodeColor[node] || '#9ca3af';
+}
+
+function getWireOffset(w) {
+  const fromKey = `${w.from.compId}:${w.from.terminal}`;
+  const toKey   = `${w.to.compId}:${w.to.terminal}`;
+  const sharedFrom = wires.filter(o => `${o.from.compId}:${o.from.terminal}`===fromKey || `${o.to.compId}:${o.to.terminal}`===fromKey);
+  const sharedTo   = wires.filter(o => `${o.from.compId}:${o.from.terminal}`===toKey   || `${o.to.compId}:${o.to.terminal}`===toKey);
+  const n = Math.max(sharedFrom.length, sharedTo.length);
+  if (n <= 1) return 0;
+  const idx = Math.max(sharedFrom.findIndex(o=>o.id===w.id), sharedTo.findIndex(o=>o.id===w.id));
+  const step = 6;
+  return ((idx+1)>>1) * step * (idx%2===0?1:-1);
+}
+
+function buildWirePath(c1, term1Idx, c2, term2Idx, offset) {
+  const p1 = getTerminalPos(c1, term1Idx);
+  const p2 = getTerminalPos(c2, term2Idx);
+  const t1 = c1.terminals[term1Idx];
+  const t2 = c2.terminals[term2Idx];
+  const off = offset || 0;
+  const STUB = 16;
+
+  // 端子の向き: y成分が大きければ縦向き端子
+  const vert1 = Math.abs(t1.y) > Math.abs(t1.x||0.001);
+  const vert2 = Math.abs(t2.y) > Math.abs(t2.x||0.001);
+
+  // スタブ点
+  const q1 = vert1
+    ? {x:p1.x+off, y:p1.y+Math.sign(t1.y)*STUB}
+    : {x:p1.x+Math.sign(t1.x||1)*STUB, y:p1.y};
+  const q2 = vert2
+    ? {x:p2.x+off, y:p2.y+Math.sign(t2.y)*STUB}
+    : {x:p2.x+Math.sign(t2.x||-1)*STUB, y:p2.y};
+
+  // どちらも水平端子でほぼ同高さ → 直線
+  if (!vert1&&!vert2&&Math.abs(p1.y-p2.y)<4&&off===0) return [p1,p2];
+
+  // 両端水平 → Z字
+  if (!vert1&&!vert2) {
+    if (Math.abs(q1.x-q2.x)<4) return [p1,q1,{x:q1.x,y:q2.y},q2,p2];
+    const mx=(q1.x+q2.x)/2+off;
+    return [p1,q1,{x:mx,y:q1.y},{x:mx,y:q2.y},q2,p2];
+  }
+  // 両端垂直 → コの字
+  if (vert1&&vert2) {
+    const my=(q1.y+q2.y)/2+off;
+    return [p1,q1,{x:q1.x,y:my},{x:q2.x,y:my},q2,p2];
+  }
+  // 混在 → L字
+  if (vert1&&!vert2) return [p1,q1,{x:q2.x,y:q1.y},q2,p2];
+  return [p1,q1,{x:q1.x,y:q2.y},q2,p2];
+}
+
+function drawWire(w) {
+  const c1 = components.find(c=>c.id===w.from.compId);
+  const c2 = components.find(c=>c.id===w.to.compId);
+  if (!c1||!c2) return;
+  const offset = getWireOffset(w);
+  const pts = buildWirePath(c1, w.from.terminal, c2, w.to.terminal, offset);
+
+  const focusComp = selectedComp;
+  const focusWire = wires.find(o=>o._hovered);
+  const isFocused = focusWire ? (w===focusWire) : focusComp ? (w.from.compId===focusComp.id||w.to.compId===focusComp.id) : true;
+  const isDimmed = (focusWire||focusComp) && !isFocused;
+
+  let color = getWireColor(w);
+  let glow = 0;
+  if (isSimulating && Math.abs(w.current) > 1e-9) glow = Math.min(10, Math.abs(w.current)/0.05*8);
+  if (w._hovered) { color='#ef4444'; glow=14; }
+  else if (focusComp && isFocused) { color='#60a5fa'; glow=10; }
+  if (glow > 0) {
+    ctx.shadowColor = w._hovered ? '#ef4444' : (focusComp&&isFocused ? '#60a5fa' : color);
+    ctx.shadowBlur = glow;
+  }
+  ctx.globalAlpha = isDimmed ? 0.2 : 1;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = w._hovered ? 5 : (focusComp&&isFocused ? 4 : 2.5);
+  ctx.beginPath();
+  pts.forEach((p,i) => i===0 ? ctx.moveTo(p.x,p.y) : ctx.lineTo(p.x,p.y));
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.shadowBlur = 0;
+
+  if (isSimulating && Math.abs(w.current) > 1e-9 && !isDimmed) {
+    const mid = pts[Math.floor(pts.length/2)];
+    ctx.fillStyle = '#4ade80';
+    ctx.font = 'bold 11px "SF Mono",monospace';
+    ctx.fillText(formatValue(Math.abs(w.current),'A'), mid.x+4, mid.y-4);
+  }
+}
+
+function drawJunctions() {
+  const counts = {};
+  wires.forEach(w => {
+    const k1=`${w.from.compId}:${w.from.terminal}`;
+    const k2=`${w.to.compId}:${w.to.terminal}`;
+    counts[k1]=(counts[k1]||0)+1;
+    counts[k2]=(counts[k2]||0)+1;
+  });
+  Object.keys(counts).forEach(key => {
+    if (counts[key] < 2) return;
+    const [compId, termIdx] = key.split(':').map(Number);
+    const c = components.find(cc=>cc.id===compId);
+    if (!c) return;
+    const p = getTerminalPos(c, termIdx);
+    ctx.fillStyle = '#22c55e'; ctx.shadowColor = '#22c55e'; ctx.shadowBlur = 6;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 4.5, 0, Math.PI*2); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(p.x-1, p.y-1, 1.5, 0, Math.PI*2); ctx.fill();
+  });
+}
+
+function drawComponent(c) {
+  const def = COMPONENT_DEFS[c.type];
+  const isSelected = selectedComp === c;
+  ctx.save();
+  ctx.translate(c.x, c.y);
+  if (c.rotation) ctx.rotate((c.rotation||0)*Math.PI/180);
+
+  if (isSelected) {
+    ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 1.5; ctx.setLineDash([3,3]);
+    ctx.strokeRect(-def.w/2-4, -def.h/2-4, def.w+8, def.h+8);
+    ctx.setLineDash([]);
+  }
+
+  if (viewMode === 'breadboard') {
+    if (c.type==='battery') drawBattery_BB(c);
+    else if (c.type==='resistor') drawResistor_BB(c);
+    else if (c.type==='capacitor') drawCapacitor_BB(c);
+    else if (c.type==='diode') drawDiode_BB(c);
+    else if (c.type==='led') drawLED_BB(c);
+    else if (c.type==='switch') drawSwitch_BB(c);
+    else if (c.type==='inductor') drawInductor(c);
+    else if (c.type==='timer555') drawTimer555(c);
+    else if (c.type==='npn'||c.type==='pnp') drawTransistor(c,c.type);
+    else if (c.type==='mosfet_n'||c.type==='mosfet_p') drawMOSFET(c,c.type);
+    else if (c.type==='opamp') drawOpAmp(c);
+    else if (c.type==='timer555') drawTimer555(c);
+    else if (c.type==='inductor') drawInductor(c);
+  } else {
+    if (c.type==='battery') drawBattery(c);
+    else if (c.type==='resistor') drawResistor(c);
+    else if (c.type==='capacitor') drawCapacitor(c);
+    else if (c.type==='diode') drawDiode(c);
+    else if (c.type==='led') drawLED(c);
+    else if (c.type==='switch') drawSwitch(c);
+    else if (c.type==='npn'||c.type==='pnp') drawTransistor(c,c.type);
+    else if (c.type==='mosfet_n'||c.type==='mosfet_p') drawMOSFET(c,c.type);
+    else if (c.type==='opamp') drawOpAmp(c);
+    else if (c.type==='timer555') drawTimer555(c);
+    else if (c.type==='inductor') drawInductor(c);
+  }
+
+  c.terminals.forEach((t,i) => {
+    ctx.fillStyle = '#9ca3af';
+    ctx.beginPath(); ctx.arc(t.x, t.y, 3, 0, Math.PI*2); ctx.fill();
+  });
+
+  ctx.fillStyle = '#6b7280'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
+  let label = '';
+  if (c.type==='resistor') label = formatValue(c.props.resistance,'Ω');
+  else if (c.type==='capacitor') label = formatValue(c.props.capacitance,'F');
+  else if (c.type==='diode') label = 'D';
+  else if (c.type==='battery') label = c.props.voltage+'V';
+  else if (c.type==='switch') label = c.props.closed?'ON':'OFF';
+  if (label) ctx.fillText(label, 0, def.h/2+14);
+  ctx.restore();
+}
+
+// ===== Breadboard drawings =====
+function drawBattery_BB(c) {
+  const grad = ctx.createLinearGradient(-28,-18,-28,18);
+  grad.addColorStop(0,'#374151'); grad.addColorStop(0.5,'#1f2937'); grad.addColorStop(1,'#111827');
+  ctx.fillStyle = grad;
+  roundRect(ctx,-28,-18,56,36,4); ctx.fill();
+  ctx.fillStyle='#fbbf24'; ctx.font='bold 12px sans-serif'; ctx.textAlign='center';
+  ctx.fillText(c.props.voltage+'V',0,-2);
+  ctx.fillStyle='#9ca3af'; ctx.font='12px sans-serif'; ctx.fillText('BATTERY',0,8);
+  ctx.strokeStyle='#dc2626'; ctx.lineWidth=2.5;
+  ctx.beginPath(); ctx.moveTo(-32,0); ctx.lineTo(-40,0); ctx.stroke();
+  ctx.strokeStyle='#374151'; ctx.lineWidth=2.5;
+  ctx.beginPath(); ctx.moveTo(32,0); ctx.lineTo(40,0); ctx.stroke();
+}
+function drawResistor_BB(c) {
+  ctx.strokeStyle='#94a3b8'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(-40,0); ctx.lineTo(-22,0); ctx.moveTo(22,0); ctx.lineTo(40,0); ctx.stroke();
+  const grad = ctx.createLinearGradient(0,-10,0,10);
+  grad.addColorStop(0,'#e7d5b8'); grad.addColorStop(0.5,'#d4b896'); grad.addColorStop(1,'#b89968');
+  ctx.fillStyle=grad; roundRect(ctx,-22,-8,44,16,8); ctx.fill();
+  const bands=getResistorBands(c.props.resistance);
+  const bandColors={0:'#000000',1:'#92400e',2:'#dc2626',3:'#f97316',4:'#fbbf24',5:'#22c55e',6:'#3b82f6',7:'#a855f7',8:'#9ca3af',9:'#f3f4f6'};
+  [-14,-8,-2,8].forEach((pos,i)=>{ ctx.fillStyle=bandColors[bands[i]]||'#000'; ctx.fillRect(pos-1,-8,2.5,16); });
+}
+function drawDiode_BB(c) {
+  ctx.strokeStyle='#94a3b8'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(-35,0); ctx.lineTo(-18,0); ctx.moveTo(18,0); ctx.lineTo(35,0); ctx.stroke();
+  const grad=ctx.createLinearGradient(0,-8,0,8);
+  grad.addColorStop(0,'#334155'); grad.addColorStop(0.5,'#0f172a'); grad.addColorStop(1,'#1e293b');
+  ctx.fillStyle=grad; roundRect(ctx,-18,-8,36,16,3); ctx.fill();
+  ctx.fillStyle='#f1f5f9'; ctx.fillRect(8,-8,4,16);
+}
+function drawCapacitor_BB(c) {
+  ctx.strokeStyle='#94a3b8'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(-40,0); ctx.lineTo(-18,0); ctx.moveTo(18,0); ctx.lineTo(40,0); ctx.stroke();
+  const grad=ctx.createLinearGradient(0,-16,0,16);
+  grad.addColorStop(0,'#1e3a5f'); grad.addColorStop(0.5,'#2563eb'); grad.addColorStop(1,'#1e3a5f');
+  ctx.fillStyle=grad; roundRect(ctx,-18,-16,36,32,4); ctx.fill();
+  ctx.fillStyle='#f3f4f6'; ctx.fillRect(8,-16,10,32);
+  ctx.fillStyle='#1e3a5f'; ctx.font='bold 12px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('−',13,-3); ctx.fillText('−',13,9);
+  ctx.fillStyle='#fbbf24'; ctx.font='bold 8px sans-serif';
+  ctx.fillText(formatValue(c.props.capacitance,'F'),-3,2);
+}
+function drawLED_BB(c) {
+  const isLit = isSimulating && (c.litIntensity||0) > 0;
+  const intensity = c.litIntensity||0;
+  const cx=0, cy=-2, r=18;
+  if (isLit) {
+    const haloR=r*2.5+intensity*15;
+    const gGrad=ctx.createRadialGradient(cx,cy,r*0.3,cx,cy,haloR);
+    gGrad.addColorStop(0,c.props.color); gGrad.addColorStop(0.6,c.props.color+'55'); gGrad.addColorStop(1,c.props.color+'00');
+    ctx.fillStyle=gGrad; ctx.globalAlpha=0.6; ctx.beginPath(); ctx.arc(cx,cy,haloR,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1;
+  }
+  const bodyGrad=ctx.createRadialGradient(cx-4,cy-4,2,cx,cy,r);
+  if (isLit) { bodyGrad.addColorStop(0,'#ffffff'); bodyGrad.addColorStop(0.4,c.props.color); bodyGrad.addColorStop(1,c.props.color); }
+  else { bodyGrad.addColorStop(0,c.props.color+'44'); bodyGrad.addColorStop(1,c.props.color+'11'); }
+  ctx.fillStyle=bodyGrad;
+  ctx.shadowColor=isLit?c.props.color:'transparent'; ctx.shadowBlur=isLit?25+intensity*20:0;
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fill(); ctx.shadowBlur=0;
+  ctx.strokeStyle=isLit?'#ffffff':'#475569'; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.ellipse(cx-5,cy-6,4,6,-0.3,0,Math.PI*2); ctx.fill();
+}
+function drawSwitch_BB(c) {
+  ctx.fillStyle='#1f2937'; roundRect(ctx,-28,-14,56,28,4); ctx.fill();
+  const grad=ctx.createRadialGradient(-2,-4,2,0,0,14);
+  if (c.props.closed) { grad.addColorStop(0,'#86efac'); grad.addColorStop(1,'#16a34a'); }
+  else { grad.addColorStop(0,'#fca5a5'); grad.addColorStop(1,'#dc2626'); }
+  ctx.fillStyle=grad; ctx.beginPath(); ctx.arc(0,0,11,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='white'; ctx.font='bold 8px sans-serif'; ctx.textAlign='center';
+  ctx.fillText(c.props.closed?'ON':'OFF',0,3);
+  ctx.strokeStyle='#94a3b8'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(-40,0); ctx.lineTo(-28,0); ctx.moveTo(28,0); ctx.lineTo(40,0); ctx.stroke();
+}
+
+function getResistorBands(r) {
+  if (r<=0) return [0,0,0,0];
+  let mult=0, v=r;
+  while (v>=100) { v/=10; mult++; }
+  while (v<10&&v>0) { v*=10; mult--; }
+  return [Math.floor(v/10),Math.floor(v%10),mult,4];
+}
+
+// ===== Schematic drawings =====
+function drawBattery(c) {
+  ctx.strokeStyle='#9ca3af'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(-40,0); ctx.lineTo(-8,0); ctx.moveTo(8,0); ctx.lineTo(40,0); ctx.stroke();
+  ctx.strokeStyle='#4ade80'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(-8,-18); ctx.lineTo(-8,18); ctx.stroke();
+  ctx.strokeStyle='#9ca3af'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(8,-10); ctx.lineTo(8,10); ctx.stroke();
+  ctx.fillStyle='#4ade80'; ctx.font='bold 13px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('+', -20, -10);
+}
+
+function drawResistor(c) {
+  ctx.strokeStyle='#9ca3af'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(-40,0); ctx.lineTo(-24,0); ctx.moveTo(24,0); ctx.lineTo(40,0); ctx.stroke();
+  ctx.strokeStyle='#fbbf24'; ctx.lineWidth=2.5;
+  ctx.beginPath(); ctx.moveTo(-24,0);
+  for (let i=0;i<6;i++) { ctx.lineTo(-24+i*8+4, i%2===0?-10:10); }
+  ctx.lineTo(24,0); ctx.stroke();
+}
+
+function drawDiode(c) {
+  ctx.strokeStyle='#9ca3af'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(-35,0); ctx.lineTo(-12,0); ctx.moveTo(12,0); ctx.lineTo(35,0); ctx.stroke();
+  const isConducting = isSimulating && Math.abs(c.current||0)>1e-9 && !c._reverse;
+  ctx.fillStyle=isConducting?'#fbbf24':'#9ca3af';
+  ctx.strokeStyle=isConducting?'#fbbf24':'#9ca3af';
+  ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(-12,-10); ctx.lineTo(-12,10); ctx.lineTo(12,0); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  ctx.strokeStyle=isConducting?'#fbbf24':'#9ca3af'; ctx.lineWidth=2.5;
+  ctx.beginPath(); ctx.moveTo(12,-10); ctx.lineTo(12,10); ctx.stroke();
+  ctx.fillStyle='#6b7280'; ctx.font='11px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('A',-22,-8); ctx.fillText('K',22,-8);
+}
+
+function drawCapacitor(c) {
+  ctx.strokeStyle='#9ca3af'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(-40,0); ctx.lineTo(-6,0); ctx.moveTo(6,0); ctx.lineTo(40,0); ctx.stroke();
+  const v=c._voltage||0;
+  const charge=Math.min(1,Math.abs(v)/12);
+  const plateColor=charge>0.05?`rgba(96,165,250,${0.5+charge*0.5})`:'#60a5fa';
+  if (charge>0.05&&isSimulating) { ctx.shadowColor='#60a5fa'; ctx.shadowBlur=4+charge*8; }
+  ctx.strokeStyle=plateColor; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(-6,-14); ctx.lineTo(-6,14); ctx.moveTo(6,-14); ctx.lineTo(6,14); ctx.stroke();
+  ctx.shadowBlur=0;
+}
+
+function drawSwitch(c) {
+  ctx.strokeStyle='#9ca3af'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(-40,0); ctx.lineTo(-16,0); ctx.moveTo(16,0); ctx.lineTo(40,0); ctx.stroke();
+  ctx.fillStyle='#9ca3af';
+  ctx.beginPath(); ctx.arc(-16,0,3.5,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(16,0,3.5,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle=c.props.closed?'#4ade80':'#ef4444'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(-16,0);
+  if (c.props.closed) ctx.lineTo(16,0); else ctx.lineTo(14,-14);
+  ctx.stroke();
+}
+
+
+function drawInductor(c) {
+  ctx.strokeStyle = '#9ca3af'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(-40,0); ctx.lineTo(-24,0); ctx.moveTo(24,0); ctx.lineTo(40,0); ctx.stroke();
+  const active = isSimulating && Math.abs(c.current||0) > 1e-9;
+  ctx.strokeStyle = active ? '#c084fc' : '#9ca3af'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  for(let i=0;i<4;i++) ctx.arc(-18+i*12, 0, 6, Math.PI, 0, false);
+  ctx.stroke();
+  if(active){ctx.fillStyle='#c084fc';ctx.font='bold 9px "SF Mono",monospace';ctx.textAlign='center';ctx.fillText(formatValue(Math.abs(c.current),'A'),0,-14);}
+}
+
+function drawTimer555(c) {
+  const isOn = isSimulating && c._out;
+  ctx.fillStyle = isOn ? '#292524' : '#1c1917';
+  ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2;
+  roundRect(ctx,-35,-40,70,80,6); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#f59e0b'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('555', 0, 4);
+  ctx.font = '8px sans-serif'; ctx.fillStyle = '#d97706';
+  ctx.textAlign='right'; ctx.fillText('Vcc',-4,-21);
+  ctx.fillText('GND',-4,28);
+  ctx.fillStyle = isOn?'#4ade80':'#d97706'; ctx.textAlign='left'; ctx.fillText('OUT',4,4);
+  if(isSimulating){
+    ctx.fillStyle=isOn?'#4ade80':'#6b7280'; ctx.font='bold 8px "SF Mono",monospace'; ctx.textAlign='center';
+    ctx.fillText(isOn?'HIGH':'LOW',0,-28);
+    if(c._period){ctx.fillStyle='#f59e0b';ctx.font='8px sans-serif';ctx.fillText(formatValue(1/c._period,'Hz'),0,38);}
+  }
+}
+
+function drawOpAmp(c){
+  const isActive=isSimulating;
+  const color=isActive?'#fb923c':'#475569';
+  ctx.strokeStyle=color; ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(-35,-40);ctx.lineTo(-35,40);ctx.lineTo(35,0);ctx.closePath();ctx.stroke();
+  ctx.fillStyle=color; ctx.font='bold 13px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('+', -22, -14); ctx.fillText('−', -22, 26);
+  ctx.strokeStyle='#475569'; ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(0,-40);ctx.lineTo(0,-28);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(0,40);ctx.lineTo(0,28);ctx.stroke();
+  ctx.fillStyle='#6b7280'; ctx.font='8px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('Vcc',14,-34); ctx.fillText('GND',14,38);
+  if(isSimulating&&c._vout!==undefined){ctx.fillStyle='#fb923c';ctx.font='bold 10px "SF Mono",monospace';ctx.textAlign='left';ctx.fillText(formatValue(c._vout,'V'),38,4);}
+}
+
+function drawMOSFET(c, type) {
+  const isN=(type==='mosfet_n'), color=isN?'#34d399':'#a78bfa';
+  const isOn=isSimulating&&!c._cutoff;
+  const lc=isOn?color:'#475569';
+  ctx.strokeStyle=lc; ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(0,-35);ctx.lineTo(0,-18);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(0,35);ctx.lineTo(0,18);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-30,10);ctx.lineTo(-14,10);ctx.stroke();
+  ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-14,-20);ctx.lineTo(-14,24);ctx.stroke();
+  ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(-8,-18);ctx.lineTo(-8,-6);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-8,6);ctx.lineTo(-8,18);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-8,-18);ctx.lineTo(0,-18);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-8,18);ctx.lineTo(0,18);ctx.stroke();
+  ctx.fillStyle=lc;
+  if(isN){ctx.beginPath();ctx.moveTo(-14,10);ctx.lineTo(-8,10);ctx.stroke();ctx.beginPath();ctx.moveTo(-10,7);ctx.lineTo(-8,10);ctx.lineTo(-10,13);ctx.closePath();ctx.fill();}
+  else{ctx.beginPath();ctx.moveTo(-14,10);ctx.lineTo(-8,10);ctx.stroke();ctx.beginPath();ctx.moveTo(-12,7);ctx.lineTo(-14,10);ctx.lineTo(-12,13);ctx.closePath();ctx.fill();}
+  if(isOn&&Math.abs(c._id||0)>1e-6){ctx.shadowColor=color;ctx.shadowBlur=10;ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-8,-18);ctx.lineTo(-8,18);ctx.stroke();ctx.shadowBlur=0;}
+  ctx.shadowBlur=0;ctx.fillStyle='#6b7280';ctx.font='8px sans-serif';ctx.textAlign='center';
+  ctx.fillText(isN?'NMOS':'PMOS',14,-28);
+  ctx.fillStyle='#94a3b8';ctx.font='7px sans-serif';
+  ctx.fillText('D',8,-22);ctx.fillText('G',-26,8);ctx.fillText('S',8,26);
+  if(isOn&&Math.abs(c._id||0)>1e-6){ctx.fillStyle=color;ctx.font='bold 9px "SF Mono",monospace';ctx.textAlign='left';ctx.fillText(formatValue(Math.abs(c._id),'A'),16,4);}
+}
+
+function drawTransistor(c, type) {
+  const isNPN=(type==='npn'), color=isNPN?'#60a5fa':'#f472b6';
+  const isActive=isSimulating&&!c._cutoff;
+  const lineColor=isActive?color:'#475569';
+  ctx.strokeStyle=lineColor; ctx.lineWidth=2;
+  // Collector lead (terminal 0: top center)
+  ctx.beginPath();ctx.moveTo(0,-35);ctx.lineTo(0,-14);ctx.stroke();
+  // Emitter lead (terminal 2: bottom center)
+  ctx.beginPath();ctx.moveTo(0,35);ctx.lineTo(0,14);ctx.stroke();
+  // Base lead (terminal 1: left middle)
+  ctx.beginPath();ctx.moveTo(-30,20);ctx.lineTo(-10,20);ctx.stroke();
+  // Vertical body bar
+  ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(-10,-22);ctx.lineTo(-10,28);ctx.stroke();
+  // Collector arm: body bar to collector node
+  ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(-10,-14);ctx.lineTo(0,-14);ctx.stroke();
+  // Emitter arm: body bar to emitter node
+  ctx.beginPath();ctx.moveTo(-10,14);ctx.lineTo(0,14);ctx.stroke();
+  // Arrow on emitter
+  ctx.fillStyle=lineColor;
+  if(isNPN){
+    // NPN: arrow pointing away (at emitter end)
+    ctx.beginPath();ctx.moveTo(-4,11);ctx.lineTo(3,17);ctx.lineTo(-3,20);ctx.closePath();ctx.fill();
+  } else {
+    // PNP: arrow pointing in (on emitter arm near body bar)
+    ctx.beginPath();ctx.moveTo(-4,10);ctx.lineTo(-10,14);ctx.lineTo(-4,18);ctx.closePath();ctx.fill();
+  }
+  // Glow when active
+  if(isActive&&Math.abs(c._ic||0)>1e-6){
+    ctx.shadowColor=color;ctx.shadowBlur=10;
+    ctx.strokeStyle=color;ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(-10,-22);ctx.lineTo(-10,28);ctx.stroke();
+    ctx.shadowBlur=0;
+  }
+  // Labels
+  ctx.shadowBlur=0;
+  ctx.fillStyle='#6b7280';ctx.font='11px sans-serif';ctx.textAlign='center';
+  ctx.fillText(isNPN?'NPN':'PNP',12,-28);
+  ctx.fillStyle='#94a3b8';ctx.font='12px sans-serif';
+  ctx.fillText('C',8,-20);ctx.fillText('B',-26,18);ctx.fillText('E',8,24);
+  if(isSimulating&&!c._cutoff&&Math.abs(c._ic||0)>1e-6){
+    ctx.fillStyle=color;ctx.font='bold 11px "SF Mono",monospace';ctx.textAlign='left';
+    ctx.fillText(formatValue(Math.abs(c._ic),'A'),14,4);
+  }
+}
+
+// ========== LED DRAWING — v134 FIXED ==========
+function drawLED(c) {
+  ctx.strokeStyle='#9ca3af'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(-35,0); ctx.lineTo(-14,0); ctx.moveTo(14,0); ctx.lineTo(35,0); ctx.stroke();
+
+  const isLit = isSimulating && (c.litIntensity||0) > 0;
+  const intensity = c.litIntensity || 0;
+
+  if (isLit) {
+    const haloR = 30 + intensity*25;
+    const haloGrad = ctx.createRadialGradient(0,0,8,0,0,haloR);
+    haloGrad.addColorStop(0, c.props.color+'cc');
+    haloGrad.addColorStop(0.4, c.props.color+'66');
+    haloGrad.addColorStop(1, c.props.color+'00');
+    ctx.fillStyle=haloGrad; ctx.globalAlpha=0.7;
+    ctx.beginPath(); ctx.arc(0,0,haloR,0,Math.PI*2); ctx.fill();
+    ctx.globalAlpha=1;
+  }
+
+  // Triangle body — tinted with LED color
+  ctx.fillStyle = c.props.color;
+  ctx.strokeStyle = isLit ? '#ffffff' : c.props.color;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-14,-13); ctx.lineTo(-14,13); ctx.lineTo(14,0); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+
+  // Cathode bar
+  ctx.strokeStyle = isLit ? '#ffffff' : c.props.color;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(14,-13); ctx.lineTo(14,13); ctx.stroke();
+
+  // Light-emission arrows (standard LED schematic symbol)
+  ctx.strokeStyle = isLit ? '#ffffff' : c.props.color;
+  ctx.lineWidth = 1.5;
+  for (let i = 0; i < 2; i++) {
+    const ox = -4+i*8, oy = -16;
+    ctx.beginPath(); ctx.moveTo(ox,oy); ctx.lineTo(ox+6,oy-6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ox+6,oy-6); ctx.lineTo(ox+3,oy-5); ctx.moveTo(ox+6,oy-6); ctx.lineTo(ox+5,oy-3); ctx.stroke();
+  }
+
+  if (isLit) {
+    ctx.shadowColor=c.props.color; ctx.shadowBlur=20+intensity*25;
+    ctx.fillStyle='#ffffff'; ctx.globalAlpha=0.6+intensity*0.4;
+    ctx.beginPath(); ctx.arc(0,0,6+intensity*4,0,Math.PI*2); ctx.fill();
+    ctx.globalAlpha=1; ctx.shadowBlur=0;
+    ctx.strokeStyle=c.props.color; ctx.lineWidth=2; ctx.globalAlpha=0.4+intensity*0.3;
+    for (let i=0;i<8;i++) {
+      const angle=i*Math.PI*2/8;
+      ctx.beginPath(); ctx.moveTo(Math.cos(angle)*16,Math.sin(angle)*16); ctx.lineTo(Math.cos(angle)*(16+14+intensity*12),Math.sin(angle)*(16+14+intensity*12)); ctx.stroke();
+    }
+    ctx.globalAlpha=1;
+  }
+  ctx.fillStyle='#6b7280'; ctx.font='11px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('A',-26,22); ctx.fillText('K',26,22);
+}
+
+// ========== Properties panel ==========
+function updateProperties() {
+  const panel = document.getElementById('properties');
+  if (!selectedComp) {
+    panel.innerHTML = '<p style="color:#6b7280;font-size:15px;">部品を選択してください</p>';
+    return;
+  }
+  const c = selectedComp;
+  const def = COMPONENT_DEFS[c.type];
+  let html = `<div style="font-weight:600;color:#4ade80;margin-bottom:8px;">${def.name}</div>`;
+  html += `<div style="font-size:13px;color:#6b7280;margin-bottom:6px;">${def.description}</div>`;
+  html += `<button onclick="rotateSelected()" style="width:100%;margin-bottom:8px;padding:6px;background:#1e3a5f;border:1px solid #3b82f6;border-radius:4px;color:#93c5fd;font-size:13px;cursor:pointer;">🔄 回転 ${c.rotation||0}°　(Rキー)</button>`;
+
+  if (c.type==='battery') {
+    html += `<label class="prop-label">電圧 (V)</label><input class="prop-input" type="text" value="${c.props.voltage}" data-prop="voltage">`;
+  } else if (c.type==='resistor') {
+    html += `<label class="prop-label">抵抗値 (Ω) — 1k, 2.2M も可</label><input class="prop-input" type="text" value="${c.props.resistance}" data-prop="resistance">`;
+  } else if (c.type==='inductor') {
+    html += `<label class="prop-label">インダクタンス (H)</label><input class="prop-input" type="text" value="${c.props.inductance}" data-prop="inductance">`;
+    if(isSimulating){html+=`<div style="margin-top:8px;padding:8px;background:#0a0e14;border-radius:4px;font-size:13px;font-family:monospace;"><div>電流: <span style="color:#c084fc;">${formatValue(Math.abs(c._current||0),'A')}</span></div></div>`;}
+  } else if (c.type==='capacitor') {
+    html += `<label class="prop-label">容量 (F) — 100u, 10n も可</label><input class="prop-input" type="text" value="${c.props.capacitance}" data-prop="capacitance">
+      <label class="prop-label">初期電圧 (V)</label><input class="prop-input" type="text" value="${c.props.initialVoltage||0}" data-prop="initialVoltage">`;
+  } else if (c.type==='diode') {
+    html += `<label class="prop-label">順方向電圧 Vf (V)</label><input class="prop-input" type="text" value="${c.props.forwardVoltage}" data-prop="forwardVoltage">`;
+  } else if (c.type==='led') {
+    // Color picker (separate class to avoid parseValue confusion)
+    html += `<label class="prop-label">色</label>
+      <input class="prop-input prop-color" type="color" value="${c.props.color}" data-prop="color" data-kind="color">`;
+    // Vf text input (separate class)
+    html += `<label class="prop-label">順方向電圧 Vf (V) — 赤/橙:2V, 緑:2.2V, 青:3.3V</label>
+      <input class="prop-input prop-number" type="number" min="0.1" max="10" step="0.1" value="${c.props.forwardVoltage}" data-prop="forwardVoltage" data-kind="number">`;
+    // Live status
+    if (isSimulating) {
+      const litPct = Math.round((c.litIntensity||0)*100);
+      const currentMa = ((c.current||0)*1000).toFixed(2);
+      const state = c.litIntensity > 0
+        ? `<span style="color:#4ade80;">💡 点灯中 ${litPct}%</span>`
+        : `<span style="color:#6b7280;">消灯</span>`;
+      html += `<div style="margin-top:10px;padding:8px;background:#0a0e14;border-radius:4px;font-size:15px;font-family:monospace;line-height:1.8;">
+        <div>状態: ${state}</div>
+        <div>電流: <span style="color:#fbbf24;">${currentMa} mA</span></div>
+      </div>`;
+    }
+  } else if (c.type==='switch') {
+    html += `<button onclick="toggleSwitch(${c.id})" style="width:100%;margin-top:8px;">
+      ${c.props.closed?'🟢 ON':'🔴 OFF'} (クリックで切替)</button>`;
+  } else if(c.type==='timer555'){
+    html+=`<label class="prop-label">RA (Ω)</label><input class="prop-input" type="text" value="${c.props.ra||10000}" data-prop="ra">`;
+    html+=`<label class="prop-label">RB (Ω)</label><input class="prop-input" type="text" value="${c.props.rb||47000}" data-prop="rb">`;
+    html+=`<label class="prop-label">C (F)</label><input class="prop-input" type="text" value="${c.props.cap||1e-5}" data-prop="cap">`;
+    if(isSimulating){const T=0.693*((c.props.ra||10000)+2*(c.props.rb||47000))*(c.props.cap||1e-5);html+=`<div style="margin-top:8px;padding:8px;background:#0a0e14;border-radius:4px;font-size:13px;font-family:monospace;line-height:1.8;"><div>出力: <span style="color:${c._out?'#4ade80':'#6b7280'}">${c._out?'HIGH':'LOW'}</span></div><div>周波数: <span style="color:#f59e0b;">${formatValue(1/T,'Hz')}</span></div></div>`;}
+  } else if(c.type==='opamp'){
+    html+=`<label class="prop-label">ゲイン（開ループ）</label><input class="prop-input" type="number" min="100" max="1000000" step="10000" value="${c.props.gain||100000}" data-prop="gain" data-kind="number">`;
+    html+=`<label class="prop-label">電源 ±Vcc (V)</label><input class="prop-input" type="number" min="1" max="30" step="1" value="${c.props.vcc||15}" data-prop="vcc" data-kind="number">`;
+    if(isSimulating&&c._vout!==undefined){html+=`<div style="margin-top:8px;padding:8px;background:#0a0e14;border-radius:4px;font-size:13px;font-family:monospace;"><div>Vout: <span style="color:#fb923c;">${formatValue(c._vout,'V')}</span></div></div>`;}
+  } else if(c.type==='mosfet_n'||c.type==='mosfet_p'){
+    html+=`<label class="prop-label">閾値電圧 Vth (V)</label><input class="prop-input" type="number" min="0.5" max="10" step="0.5" value="${c.props.vth||2.0}" data-prop="vth" data-kind="number">`;
+    html+=`<label class="prop-label">オン抵抗 Rds (Ω)</label><input class="prop-input" type="number" min="0.1" max="1000" step="1" value="${c.props.rds||10}" data-prop="rds" data-kind="number">`;
+    if(isSimulating){const st=c._cutoff?'<span style="color:#6b7280;">オフ</span>':'<span style="color:#4ade80;">オン</span>';const id=((c._id||0)*1000).toFixed(2);html+=`<div style="margin-top:8px;padding:8px;background:#0a0e14;border-radius:4px;font-size:13px;font-family:monospace;line-height:1.8;"><div>状態: ${st}</div><div>Id: <span style="color:#34d399;">${id} mA</span></div></div>`;}
+  } else if(c.type==='npn'||c.type==='pnp'){
+    html+=`<label class="prop-label">電流増幅率 hFE</label><input class="prop-input" type="number" min="10" max="1000" step="10" value="${c.props.hfe||100}" data-prop="hfe" data-kind="number">`;
+    html+=`<label class="prop-label">Vbe (V)</label><input class="prop-input" type="number" min="0.1" max="1.0" step="0.05" value="${c.props.vbe||0.6}" data-prop="vbe" data-kind="number">`;
+    if(isSimulating){
+      const mode=c._cutoff?'<span style="color:#6b7280;">遮断</span>':c._sat?'<span style="color:#fbbf24;">飽和</span>':'<span style="color:#4ade80;">活性</span>';
+      const ib=((c._ib||0)*1e6).toFixed(1),ic=((c._ic||0)*1000).toFixed(2);
+      html+=`<div style="margin-top:10px;padding:8px;background:#0a0e14;border-radius:4px;font-size:15px;font-family:monospace;line-height:1.8;"><div>動作域: ${mode}</div><div>Ib: <span style="color:#60a5fa;">${ib} µA</span></div><div>Ic: <span style="color:#4ade80;">${ic} mA</span></div></div>`;
+    }
+  }
+
+  const hasProbe = oscChannels.some(ch=>ch.compId===c.id);
+  html += `<button class="probe-add-btn" onclick="addProbe(${c.id})" ${hasProbe?'disabled':''}>
+    ${hasProbe?'✓ プローブ設置済み':'📍 オシロにプローブ追加'}
+  </button>`;
+
+  panel.innerHTML = html;
+  // Color picker — update prop directly, no parseValue
+  panel.querySelectorAll('input[data-kind="color"]').forEach(input => {
+    input.addEventListener('input', e => {
+      selectedComp.props[e.target.dataset.prop] = e.target.value;
+      if (isSimulating) simulate(); draw();
+    });
+  });
+  // Numeric / text inputs — parse SI suffixes
+  panel.querySelectorAll('input:not([data-kind="color"])').forEach(input => {
+    input.addEventListener('input', e => {
+      const prop = e.target.dataset.prop;
+      let val = e.target.value;
+      if (['resistance','voltage','forwardVoltage','capacitance','initialVoltage','inductance','hfe','vbe','vth','rds','gain','vcc','ra','rb','cap'].includes(prop)) val = parseValue(val);
+      selectedComp.props[prop] = val;
+      if (isSimulating) simulate(); draw();
+    });
+  });
+}
+
+function toggleSwitch(id) {
+  const c = components.find(c=>c.id===id);
+  if (c) { c.props.closed=!c.props.closed; if (isSimulating) simulate(); updateProperties(); draw(); }
+}
+
+function parseValue(str) {
+  if (typeof str==='number') return str;
+  str = String(str).trim();
+  const match = str.match(/^([\d.]+)\s*([kKmMgGuUnNpP]?)/);
+  if (!match) return 0;
+  const num = parseFloat(match[1]);
+  const suffix = match[2].toLowerCase();
+  const mult = {k:1e3,m:1e-3,g:1e9,u:1e-6,n:1e-9,p:1e-12,'':1};
+  return num*(mult[suffix]||1);
+}
+
+function formatValue(val, unit) {
+  const abs = Math.abs(val);
+  if (abs>=1e6) return (val/1e6).toFixed(2)+'M'+unit;
+  if (abs>=1e3) return (val/1e3).toFixed(2)+'k'+unit;
+  if (abs>=1) return val.toFixed(2)+unit;
+  if (abs>=1e-3) return (val*1e3).toFixed(2)+'m'+unit;
+  if (abs>=1e-6) return (val*1e6).toFixed(2)+'µ'+unit;
+  if (abs>=1e-9) return (val*1e9).toFixed(2)+'n'+unit;
+  return val.toExponential(2)+unit;
+}
+
+function updateInfo() {
+  document.getElementById('info-parts').textContent = components.length;
+  document.getElementById('info-wires').textContent = wires.length;
+}
+
+// ========== SIMULATION ==========
+// Fix #1: buildNodes now properly handles diode/LED polarity constraint
+// Fix #2: LED lighting uses correct threshold with better companion model
+// Fix #3: wire current propagation fixed for battery-connected wires
+
+function buildNodes() {
+  const parent = {};
+  function find(x) { while(parent[x]!==x){parent[x]=parent[parent[x]];x=parent[x];}return x; }
+  function union(a,b) { parent[find(a)]=find(b); }
+
+  components.forEach(c => {
+    c.terminals.forEach((t,i) => { const key=`${c.id}:${i}`; parent[key]=key; });
+  });
+  wires.forEach(w => {
+    const a=`${w.from.compId}:${w.from.terminal}`;
+    const b=`${w.to.compId}:${w.to.terminal}`;
+    if (parent[a]!==undefined&&parent[b]!==undefined) union(a,b);
+  });
+  // Closed switches merge terminals
+  components.forEach(c => {
+    if (c.type==='switch'&&c.props.closed) union(`${c.id}:0`,`${c.id}:1`);
+  });
+
+  const nodes = {};
+  Object.keys(parent).forEach(p => {
+    const root=find(p);
+    if (!nodes[root]) nodes[root]=[];
+    nodes[root].push(p);
+  });
+  const pinToNode = {};
+  let idx = 0;
+  const nodeList = [];
+  Object.keys(nodes).forEach(root => {
+    nodes[root].forEach(p => { pinToNode[p]=idx; });
+    nodeList.push(nodes[root]); idx++;
+  });
+  return {pinToNode, nodeList, count:idx};
+}
+
+function toggleSimulation() {
+  isSimulating = !isSimulating;
+  const btn = document.getElementById('simBtn');
+  const status = document.getElementById('info-status');
+  if (isSimulating) {
+    btn.textContent='■ 停止'; btn.classList.remove('primary');
+    status.textContent='実行中'; status.style.color='#4ade80';
+    simTime=0;
+    components.forEach(c => {
+      if (c.type==='capacitor') c._voltage=c.props.initialVoltage||0;
+      if (c.type==='inductor') { c._current=0; c.current=0; }
+      if (c.type==='timer555') { c._out=false; c._period=null; }
+      if (c.type==='led'||c.type==='diode') { c._reverse=false; c.litIntensity=0; c.current=0; }
+      if (c.type==='opamp') { c._vout=0; c.current=0; }
+      if (c.type==='mosfet_n'||c.type==='mosfet_p') { c._cutoff=false; c._id=0; c.current=0; }
+      if (c.type==='npn'||c.type==='pnp') { c._cutoff=false; c._sat=false; c._ib=0; c._ic=0; c.current=0; }
+    });
+    simulate();
+    startAnimationLoop();
+  } else {
+    btn.textContent='▶ シミュレート'; btn.classList.add('primary');
+    status.textContent='停止中'; status.style.color='#9ca3af';
+    components.forEach(c => { c.litIntensity=0; c.current=0; if(c.type==='capacitor')c._voltage=undefined; });
+    wires.forEach(w => { w.current=0; w.voltage=0; });
+    document.getElementById('measurements').innerHTML='シミュレーション開始で表示';
+    document.getElementById('status-msg').textContent='停止しました';
+    document.getElementById('sim-time').textContent='';
+    stopAnimationLoop();
+  }
+  draw();
+}
+
+let animationFrameId=null, lastWallClock=0, lastOscSample=0, lastOscDraw=0;
+
+function startAnimationLoop() {
+  if (animationFrameId) return;
+  lastWallClock=performance.now(); lastOscSample=0; lastOscDraw=0;
+  const loop = t => {
+    const wallDt=(t-lastWallClock)/1000; lastWallClock=t;
+    const targetSimDt=Math.min(0.1, wallDt*simSpeed);
+    if (targetSimDt>1e-9) {
+      let remaining=targetSimDt, steps=0;
+      while (remaining>1e-9&&steps<50) {
+        const step=Math.min(simDt, remaining);
+        const savedDt=simDt; simDt=step;
+        try{simulate();}finally{simDt=savedDt;} simTime+=step;
+        if (simTime-lastOscSample>0.016) { sampleProbes(); lastOscSample=simTime; }
+        remaining-=step; steps++;
+      }
+    } else { draw(); }
+    if (t-lastOscDraw>33) {
+      const osc=document.getElementById('oscilloscope');
+      if (osc&&osc.classList.contains('active')) { renderOscChannels(); drawOscilloscope(); }
+      lastOscDraw=t;
+    }
+    if (isSimulating) animationFrameId=requestAnimationFrame(loop);
+  };
+  animationFrameId=requestAnimationFrame(loop);
+}
+function stopAnimationLoop() {
+  if (animationFrameId) { cancelAnimationFrame(animationFrameId); animationFrameId=null; }
+}
+
+function fadeOutLEDs() {
+  components.forEach(c => {
+    if (c.type==='led') { c.litIntensity=Math.max(0,(c.litIntensity||0)-0.15); c.current=0; }
+    if (c.type==='inductor') { c.current=0; }
+    if (c.type==='timer555') { c._out=false; }
+  });
+}
+
+// ===== CORE SIMULATION — FIXED v134 =====
+function simulate() {
+  wires.forEach(w => { w.current=0; w.voltage=0; });
+  components.forEach(c => { c.current=0; });
+
+  const {pinToNode, count} = buildNodes();
+  if (count===0) { fadeOutLEDs(); return; }
+
+  const batteries = components.filter(c=>c.type==='battery');
+  if (batteries.length===0) {
+    fadeOutLEDs();
+    document.getElementById('measurements').innerHTML='<span style="color:#9ca3af;">電源（電池）がありません</span>';
+    return;
+  }
+
+  const n = count;
+  const m = batteries.length;
+  const size = n+m;
+
+  // Initialize LED/diode states
+  components.forEach(c => { if ((c.type==='led'||c.type==='diode')&&c._reverse===undefined) c._reverse=false; });
+
+  let voltages = null;
+  let prevVoltages = null;
+
+  for (let iter=0; iter<20; iter++) {
+    const G = Array.from({length:size}, ()=>new Array(size).fill(0));
+    const I = new Array(size).fill(0);
+
+    components.forEach(c => {
+      if (c.type==='resistor') {
+        const a=pinToNode[`${c.id}:0`], b=pinToNode[`${c.id}:1`];
+        if (a===undefined||b===undefined) return;
+        const g=1/Math.max(c.props.resistance,1e-9);
+        G[a][a]+=g; G[b][b]+=g; G[a][b]-=g; G[b][a]-=g;
+      } else if (c.type==='inductor') {
+        const a=pinToNode[`${c.id}:0`], b=pinToNode[`${c.id}:1`];
+        if(a===undefined||b===undefined)return;
+        const L=Math.max(c.props.inductance,1e-12), Geq=simDt/L, Iprev=c._current||0;
+        G[a][a]+=Geq; G[b][b]+=Geq; G[a][b]-=Geq; G[b][a]-=Geq;
+        I[a]+=Iprev; I[b]-=Iprev;
+      } else if (c.type==='capacitor') {
+        const a=pinToNode[`${c.id}:0`], b=pinToNode[`${c.id}:1`];
+        if (a===undefined||b===undefined) return;
+        const C=Math.max(c.props.capacitance,1e-15), dt=simDt;
+        const Geq=C/dt, Vprev=(c._voltage!==undefined)?c._voltage:(c.props.initialVoltage||0);
+        const Ieq=Geq*Vprev;
+        G[a][a]+=Geq; G[b][b]+=Geq; G[a][b]-=Geq; G[b][a]-=Geq;
+        I[a]+=Ieq; I[b]-=Ieq;
+      } else if (c.type==='mosfet_n') {
+        // NMOS: D=0, G=1, S=2
+        const nd=pinToNode[`${c.id}:0`],ng=pinToNode[`${c.id}:1`],ns=pinToNode[`${c.id}:2`];
+        if(nd===undefined||ng===undefined||ns===undefined)return;
+        const Vth=c.props.vth||2.0, Rds=c.props.rds||10;
+        if(c._cutoff){const g=1e-9;G[nd][nd]+=g;G[ns][ns]+=g;G[nd][ns]-=g;G[ns][nd]-=g;}
+        else{const g=1/Rds;G[nd][nd]+=g;G[ns][ns]+=g;G[nd][ns]-=g;G[ns][nd]-=g;}
+      } else if (c.type==='mosfet_p') {
+        // PMOS: D=0, G=1, S=2 (Vsg > Vth でオン)
+        const nd=pinToNode[`${c.id}:0`],ng=pinToNode[`${c.id}:1`],ns=pinToNode[`${c.id}:2`];
+        if(nd===undefined||ng===undefined||ns===undefined)return;
+        const Vth=c.props.vth||2.0, Rds=c.props.rds||10;
+        if(c._cutoff){const g=1e-9;G[nd][nd]+=g;G[ns][ns]+=g;G[nd][ns]-=g;G[ns][nd]-=g;}
+        else{const g=1/Rds;G[nd][nd]+=g;G[ns][ns]+=g;G[nd][ns]-=g;G[ns][nd]-=g;}
+      } else if (c.type==='npn') {
+        const nc=pinToNode[`${c.id}:0`],nb=pinToNode[`${c.id}:1`],ne=pinToNode[`${c.id}:2`];
+        if(nc===undefined||nb===undefined||ne===undefined)return;
+        const Vbe_on=c.props.vbe||0.6,hfe=c.props.hfe||100;
+        if(c._cutoff){
+          const g=1e-9;G[nc][nc]+=g;G[ne][ne]+=g;G[nc][ne]-=g;G[ne][nc]-=g;
+          G[nb][nb]+=g;G[ne][ne]+=g;G[nb][ne]-=g;G[ne][nb]-=g;
+        } else if(c._sat){
+          const Gce=1/0.1;G[nc][nc]+=Gce;G[ne][ne]+=Gce;G[nc][ne]-=Gce;G[ne][nc]-=Gce;
+          I[nc]+=0.2*Gce;I[ne]-=0.2*Gce;
+          const Gbe=1/200;G[nb][nb]+=Gbe;G[ne][ne]+=Gbe;G[nb][ne]-=Gbe;G[ne][nb]-=Gbe;
+          I[nb]+=Vbe_on*Gbe;I[ne]-=Vbe_on*Gbe;
+        } else {
+          const Rbe=200, Gbe=1/Rbe;
+          G[nb][nb]+=Gbe;G[ne][ne]+=Gbe;G[nb][ne]-=Gbe;G[ne][nb]-=Gbe;
+          I[nb]+=Vbe_on*Gbe;I[ne]-=Vbe_on*Gbe;
+          const Gm=hfe*Gbe;
+          G[nc][nb]-=Gm;G[nc][ne]+=Gm;G[ne][nb]+=Gm;G[ne][ne]-=Gm;
+          const Ic_off=hfe*Vbe_on*Gbe;
+          I[nc]-=Ic_off;I[ne]+=Ic_off;
+        }
+      } else if (c.type==='pnp') {
+        const nc=pinToNode[`${c.id}:0`],nb=pinToNode[`${c.id}:1`],ne=pinToNode[`${c.id}:2`];
+        if(nc===undefined||nb===undefined||ne===undefined)return;
+        const Vbe_on=c.props.vbe||0.6,hfe=c.props.hfe||100;
+        if(c._cutoff){
+          const g=1e-9;G[nc][nc]+=g;G[ne][ne]+=g;G[nc][ne]-=g;G[ne][nc]-=g;
+          G[nb][nb]+=g;G[ne][ne]+=g;G[nb][ne]-=g;G[ne][nb]-=g;
+        } else if(c._sat){
+          const Gce=1/0.1;G[nc][nc]+=Gce;G[ne][ne]+=Gce;G[nc][ne]-=Gce;G[ne][nc]-=Gce;
+          I[ne]+=0.2*Gce;I[nc]-=0.2*Gce;
+          const Gbe=1/200;G[nb][nb]+=Gbe;G[ne][ne]+=Gbe;G[nb][ne]-=Gbe;G[ne][nb]-=Gbe;
+          I[ne]+=Vbe_on*Gbe;I[nb]-=Vbe_on*Gbe;
+        } else {
+          const Rbe=200,Gbe=1/Rbe;G[nb][nb]+=Gbe;G[ne][ne]+=Gbe;G[nb][ne]-=Gbe;G[ne][nb]-=Gbe;
+          I[ne]+=Vbe_on*Gbe;I[nb]-=Vbe_on*Gbe;
+          const Gm=hfe*Gbe;
+          G[nc][nb]+=Gm;G[nc][ne]-=Gm;G[ne][nb]-=Gm;G[ne][ne]+=Gm;
+          const Ic_off=hfe*Vbe_on*Gbe;
+          I[nc]+=Ic_off;I[ne]-=Ic_off;
+        }
+            } else if (c.type==='led'||c.type==='diode') {
+        const a=pinToNode[`${c.id}:0`], b=pinToNode[`${c.id}:1`];
+        if (a===undefined||b===undefined) return;
+        if (c._reverse) {
+          // Reverse-biased: huge resistance (open circuit)
+          const g=1e-9;
+          G[a][a]+=g; G[b][b]+=g; G[a][b]-=g; G[b][a]-=g;
+        } else {
+          // Forward-biased companion: voltage source Vf + series resistor Rs
+          // This is the correct MNA stamp for a diode/LED:
+          //   Model: ideal voltage source Vf in series with Rs=20Ω
+          //   => treated as: stamp Vf as a voltage source plus Rs conductance
+          // Simpler: use conductance model with current source offset
+          //   I = (Va-Vb-Vf)/Rs
+          //   G_aa += 1/Rs, G_ab -= 1/Rs, G_ba -= 1/Rs, G_bb += 1/Rs
+          //   I_a += Vf/Rs  (subtract from RHS because KCL: G*V - Vf/Rs = 0 at node a)
+          //   I_b -= Vf/Rs
+          const Vf = c.props.forwardVoltage || (c.type==='led'?2.0:0.7);
+          const Rs = c.type==='led' ? 20 : 5; // tighter Rs for more realistic current
+          const g = 1/Rs;
+          G[a][a]+=g; G[b][b]+=g; G[a][b]-=g; G[b][a]-=g;
+          I[a]+=Vf/Rs; I[b]-=Vf/Rs;
+        }
+      }
+      // switch: handled by union in buildNodes when closed; open switch = disconnected terminals
+    });
+
+    // Battery voltage sources (MNA stamps)
+    batteries.forEach((c,k) => {
+      const aPin=pinToNode[`${c.id}:0`], bPin=pinToNode[`${c.id}:1`];
+      if (aPin===undefined||bPin===undefined) return;
+      const row=n+k;
+      G[row][aPin]+=1; G[row][bPin]-=1;
+      G[aPin][row]+=1; G[bPin][row]-=1;
+      I[row]=c.props.voltage;
+    });
+
+    // Ground: 電池のマイナス端子が接続されているノードを0Vに固定
+    let gndNode=0;
+    const firstBat=batteries[0];
+    if(firstBat){const gndPin=pinToNode[`${firstBat.id}:1`];if(gndPin!==undefined)gndNode=gndPin;}
+    for(let j=0;j<size;j++) G[gndNode][j]=0;
+    G[gndNode][gndNode]=1; I[gndNode]=0;
+
+    const x = solveLinear(G, I);
+    if (!x) {
+      fadeOutLEDs();
+      document.getElementById('measurements').innerHTML='<span style="color:#9ca3af;">回路が開いています<br>（スイッチOFFか未接続）</span>';
+      document.getElementById('status-msg').innerHTML='<span style="color:#9ca3af;">⚪ 開回路</span>';
+      return;
+    }
+    voltages = x.slice(0, n);
+
+    // Check LED/diode bias and iterate
+    let changed = false;
+    components.forEach(c => {
+      if (c.type==='led'||c.type==='diode') {
+        const a=pinToNode[`${c.id}:0`], b=pinToNode[`${c.id}:1`];
+        if (a===undefined||b===undefined) return;
+        const vd=voltages[a]-voltages[b];
+        const Vf=c.props.forwardVoltage||(c.type==='led'?2.0:0.7);
+        const Rs=c.type==='led'?20:5;
+        if (!c._reverse) {
+          const i=(vd-Vf)/Rs;
+          if (i<-1e-9) { c._reverse=true; changed=true; }
+        } else {
+          if (vd>Vf*0.95) { c._reverse=false; changed=true; }
+        }
+      }
+    });
+    // Update transistor bias states for next iteration
+    let trChanged=false;
+    components.forEach(c=>{
+      if(c.type==='mosfet_n'){
+        const nd=pinToNode[`${c.id}:0`],ng=pinToNode[`${c.id}:1`],ns=pinToNode[`${c.id}:2`];
+        if(nd===undefined||ng===undefined||ns===undefined)return;
+        const Vgs=voltages[ng]-voltages[ns],Vth=c.props.vth||2.0;
+        const was=c._cutoff; c._cutoff=(Vgs<Vth); if(c._cutoff!==was)trChanged=true;
+      } else if(c.type==='mosfet_p'){
+        const nd=pinToNode[`${c.id}:0`],ng=pinToNode[`${c.id}:1`],ns=pinToNode[`${c.id}:2`];
+        if(nd===undefined||ng===undefined||ns===undefined)return;
+        const Vsg=voltages[ns]-voltages[ng],Vth=c.props.vth||2.0;
+        const was=c._cutoff; c._cutoff=(Vsg<Vth); if(c._cutoff!==was)trChanged=true;
+      } else if(c.type==='npn'){
+        const nb=pinToNode[`${c.id}:1`],ne=pinToNode[`${c.id}:2`],nc2=pinToNode[`${c.id}:0`];
+        if(nb===undefined||ne===undefined||nc2===undefined)return;
+        const Vbe=voltages[nb]-voltages[ne],Vce=voltages[nc2]-voltages[ne],Vbe_on=c.props.vbe||0.6;
+        const wasCutoff=c._cutoff,wasSat=c._sat;
+        c._cutoff=(Vbe<Vbe_on*0.5);
+        c._sat=(!c._cutoff&&Vce<0.3);
+        if(c._cutoff!==wasCutoff||c._sat!==wasSat)trChanged=true;
+      } else if(c.type==='pnp'){
+        const nb=pinToNode[`${c.id}:1`],ne=pinToNode[`${c.id}:2`],nc2=pinToNode[`${c.id}:0`];
+        if(nb===undefined||ne===undefined||nc2===undefined)return;
+        const Veb=voltages[ne]-voltages[nb],Vec=voltages[ne]-voltages[nc2],Vbe_on=c.props.vbe||0.6;
+        const wasCutoff=c._cutoff,wasSat=c._sat;
+        c._cutoff=(Veb<Vbe_on*0.5);
+        c._sat=(!c._cutoff&&Vec<0.3);
+        if(c._cutoff!==wasCutoff||c._sat!==wasSat)trChanged=true;
+      }
+    });
+    // 電圧変化による収束チェック
+    if(prevVoltages && voltages){
+      let maxDv=0;
+      for(let i=0;i<voltages.length;i++) maxDv=Math.max(maxDv,Math.abs(voltages[i]-(prevVoltages[i]||0)));
+      if(!changed&&!trChanged&&maxDv<1e-6)break;
+    }
+    prevVoltages=[...voltages];
+    if(!changed&&!trChanged)break;
+  }
+
+  if (!voltages) return;
+  nodeVoltages = voltages;
+  storeProbeVoltages(voltages, pinToNode);
+
+  const timeEl=document.getElementById('sim-time');
+  if (timeEl) timeEl.textContent=isSimulating?`t = ${simTime.toFixed(3)}s`:'';
+
+  // Compute component currents
+  components.forEach(c => {
+    if (c.type==='inductor') {
+      const a=pinToNode[`${c.id}:0`], b=pinToNode[`${c.id}:1`];
+      if(a===undefined||b===undefined)return;
+      c._current=(c._current||0)+(voltages[a]-voltages[b])*simDt/Math.max(c.props.inductance,1e-12);
+      c.current=c._current;
+    } else if (c.type==='resistor') {
+      const a=pinToNode[`${c.id}:0`], b=pinToNode[`${c.id}:1`];
+      if (a===undefined||b===undefined) return;
+      c.current=(voltages[a]-voltages[b])/c.props.resistance;
+    } else if (c.type==='capacitor') {
+      const a=pinToNode[`${c.id}:0`], b=pinToNode[`${c.id}:1`];
+      if (a===undefined||b===undefined) return;
+      const Vnow=voltages[a]-voltages[b];
+      const C=Math.max(c.props.capacitance,1e-15);
+      const Vprev=(c._voltage!==undefined)?c._voltage:(c.props.initialVoltage||0);
+      c.current=C*(Vnow-Vprev)/simDt;
+      c._voltage=Vnow;
+    } else if (c.type==='led') {
+      const a=pinToNode[`${c.id}:0`], b=pinToNode[`${c.id}:1`];
+      if (a===undefined||b===undefined) { c.litIntensity=Math.max(0,(c.litIntensity||0)-0.15); return; }
+      if (c._reverse) {
+        c.current=0;
+        c.litIntensity=(c.litIntensity||0)*0.5;
+        if (c.litIntensity<0.02) c.litIntensity=0;
+      } else {
+        const vd=voltages[a]-voltages[b];
+        const Vf=c.props.forwardVoltage||2.0;
+        const Rs=20;
+        const rawCurrent=(vd-Vf)/Rs;
+        // FIX: lower threshold and ensure we have real current flow
+        // A realistic 9V / 1kΩ / LED(Vf=2V) circuit gives:
+        //   I = (9-2)/(1000+20) ≈ 6.86mA
+        const MIN_CURRENT=1e-5; // 10µA — enough to register
+        if (rawCurrent>MIN_CURRENT) {
+          c.current=rawCurrent;
+          const targetIntensity=Math.min(1, 0.3+Math.sqrt(c.current/0.02)*0.7);
+          const prev=c.litIntensity||0;
+          c.litIntensity=prev<targetIntensity ? Math.min(targetIntensity,prev+0.4) : Math.max(targetIntensity,prev-0.15);
+        } else {
+          c.current=0;
+          c.litIntensity=Math.max(0,(c.litIntensity||0)-0.15);
+        }
+      }
+    } else if (c.type==='diode') {
+      const a=pinToNode[`${c.id}:0`], b=pinToNode[`${c.id}:1`];
+      if (a===undefined||b===undefined) return;
+      if (c._reverse) { c.current=0; }
+      else { const vd=voltages[a]-voltages[b]; c.current=Math.max(0,(vd-c.props.forwardVoltage)/5); }
+    } else if (c.type==='timer555') {
+      const ra=c.props.ra||10000, rb=c.props.rb||47000, cap=c.props.cap||1e-5;
+      const T=0.693*(ra+2*rb)*cap, Th=0.693*(ra+rb)*cap;
+      c._period=T; c._out=(simTime%T)<Th;
+      const nVcc=pinToNode[`${c.id}:0`], nGnd=pinToNode[`${c.id}:1`], nOut=pinToNode[`${c.id}:2`];
+      const Vcc_v=(nVcc!==undefined&&voltages)?(voltages[nVcc]||9):9;
+      if(nOut!==undefined){const Vout=c._out?Vcc_v*0.9:0.2;G[nOut][nOut]+=1000;I[nOut]+=Vout*1000;}
+    } else if (c.type==='opamp') {
+      const np=pinToNode[`${c.id}:0`],nm=pinToNode[`${c.id}:1`],no=pinToNode[`${c.id}:2`];
+      if(no===undefined)return;
+      const Vp=(np!==undefined)?voltages[np]:0, Vm=(nm!==undefined)?voltages[nm]:0;
+      const Vcc_val=c.props.vcc||15, A=Math.min(c.props.gain||100000,1e5);
+      c._vout=Math.max(-Vcc_val,Math.min(Vcc_val,A*(Vp-Vm)));
+      c.current=0;
+    } else if (c.type==='mosfet_n'||c.type==='mosfet_p') {
+      const nd=pinToNode[`${c.id}:0`],ns=pinToNode[`${c.id}:2`];
+      if(nd===undefined||ns===undefined)return;
+      if(c._cutoff){c._id=0;c.current=0;}
+      else{const Rds=c.props.rds||10;c._id=(voltages[nd]-voltages[ns])/Rds;c.current=Math.abs(c._id);}
+    } else if (c.type==='npn'||c.type==='pnp') {
+      const nc=pinToNode[`${c.id}:0`],nb=pinToNode[`${c.id}:1`],ne=pinToNode[`${c.id}:2`];
+      if(nc===undefined||nb===undefined||ne===undefined)return;
+      const isNPN=(c.type==='npn'),Vbe_on=c.props.vbe||0.6,hfe=c.props.hfe||100;
+      if(c._cutoff){c._ib=0;c._ic=0;c.current=0;}
+      else {
+        const Vbe=isNPN?(voltages[nb]-voltages[ne]):(voltages[ne]-voltages[nb]);
+        const ib=Math.max(0,(Vbe-Vbe_on)/200);
+        c._ib=ib;
+        if(c._sat){const Vce=isNPN?(voltages[nc]-voltages[ne]):(voltages[ne]-voltages[nc]);c._ic=Math.max(0,Vce/0.01);}
+        else{c._ic=hfe*ib;}
+        c.current=c._ic;
+      }
+    } else if (c.type==='battery') {
+      // Estimate battery current from KCL at its + terminal node
+      const aPin=pinToNode[`${c.id}:0`];
+      if (aPin===undefined) return;
+      // Sum currents leaving the + node through other components
+      let totalOut=0;
+      components.forEach(other=>{
+        if (other.id===c.id) return;
+        if (other.type==='resistor') {
+          const oa=pinToNode[`${other.id}:0`], ob=pinToNode[`${other.id}:1`];
+          if (oa===aPin) totalOut+=(voltages[oa]-voltages[ob])/other.props.resistance;
+          else if (ob===aPin) totalOut+=(voltages[ob]-voltages[oa])/other.props.resistance;
+        }
+      });
+      c.current=Math.abs(totalOut);
+    }
+  });
+
+  // Wire currents
+  wires.forEach(w => {
+    const c1=components.find(c=>c.id===w.from.compId);
+    const c2=components.find(c=>c.id===w.to.compId);
+    const a=pinToNode[`${w.from.compId}:${w.from.terminal}`];
+    const b=pinToNode[`${w.to.compId}:${w.to.terminal}`];
+
+    if (a!==undefined&&b!==undefined) w.voltage=(voltages[a]+voltages[b])/2;
+
+    // Use current from the non-battery/switch component on either side
+    const tryComp=(comp, termIdx)=>{
+      if (!comp) return false;
+      if (comp.type==='resistor'||comp.type==='led'||comp.type==='capacitor'||comp.type==='diode') {
+        const sign=termIdx===0?1:-1;
+        w.current=comp.current*sign;
+        return true;
+      }
+      return false;
+    };
+    if (!tryComp(c1, w.from.terminal)) tryComp(c2, w.to.terminal);
+  });
+
+  // Measurements panel
+  let html='';
+  components.forEach(c=>{
+    const def=COMPONENT_DEFS[c.type];
+    if (c.type==='battery') {
+      html+=`<div style="padding:6px 0;border-bottom:1px solid #1a1f2e;">
+        <div style="color:#e6e6e6;font-size:15px;">${def.name} #${c.id}</div>
+        <div style="color:#4ade80;font-family:monospace;font-size:15px;">V: ${c.props.voltage}V &nbsp; I: ${formatValue(c.current||0,'A')}</div></div>`;
+    } else if (c.type==='resistor'||c.type==='led') {
+      const a=pinToNode[`${c.id}:0`], b=pinToNode[`${c.id}:1`];
+      if (a===undefined||b===undefined) return;
+      const v=voltages[a]-voltages[b];
+      const extra=c.type==='led'?(c.litIntensity>0?` 💡${Math.round(c.litIntensity*100)}%`:''):'';
+      html+=`<div style="padding:6px 0;border-bottom:1px solid #1a1f2e;">
+        <div style="color:#e6e6e6;font-size:15px;">${def.name} #${c.id}${extra}</div>
+        <div style="color:#4ade80;font-family:monospace;font-size:15px;">V: ${formatValue(v,'V')} &nbsp; I: ${formatValue(Math.abs(c.current),'A')}</div></div>`;
+    }
+  });
+  if (!html) html='<span style="color:#9ca3af;">部品がありません</span>';
+  document.getElementById('measurements').innerHTML=html;
+  document.getElementById('status-msg').innerHTML='<span class="status-ok">✓ シミュレーション中</span>';
+
+
+  draw();
+}
+
+function solveLinear(A, b) {
+  const n=A.length;
+  const M=A.map((row,i)=>[...row,b[i]]);
+  for (let i=0;i<n;i++) {
+    let maxVal=Math.abs(M[i][i]), maxRow=i;
+    for (let k=i+1;k<n;k++) { if(Math.abs(M[k][i])>maxVal){maxVal=Math.abs(M[k][i]);maxRow=k;} }
+    if (maxVal<1e-12) return null;
+    [M[i],M[maxRow]]=[M[maxRow],M[i]];
+    for (let k=i+1;k<n;k++) {
+      const f=M[k][i]/M[i][i];
+      for (let j=i;j<=n;j++) M[k][j]-=f*M[i][j];
+    }
+  }
+  const x=new Array(n).fill(0);
+  for (let i=n-1;i>=0;i--) {
+    let sum=M[i][n];
+    for (let j=i+1;j<n;j++) sum-=M[i][j]*x[j];
+    x[i]=sum/M[i][i];
+  }
+  return x;
+}
+
+// ========== Sample circuits — FIXED ID handling ==========
+// FIX: use returned component objects to get IDs, NOT hardcoded integers
+function loadSample(name) {
+  if (canvas.width<200||canvas.height<200) {
+    resizeCanvas();
+    if (canvas.width<200||canvas.height<200) { setTimeout(()=>loadSample(name),100); return; }
+  }
+  if (isSimulating) toggleSimulation();
+  components=[]; wires=[]; selectedComp=null; pendingWire=null; nextId=1;
+  oscChannels=[];
+
+  const W=canvas.width, H=canvas.height;
+  // Returns component object (not just ID)
+  const place=(type,fx,fy)=>addComponent(type, W*fx, H*fy, {clamp:true});
+
+  if (name==='basic') {
+    // 💡 LED点灯: 電池→抵抗→LED の直列回路
+    const bat=place('battery',  0.25, 0.65);
+    const res=place('resistor', 0.55, 0.30);
+    const led=place('led',      0.78, 0.65);
+    bat.props.voltage=9;
+    res.props.resistance=330;
+    led.props.forwardVoltage=2.0;
+    led.props.color='#ef4444';
+    // 電池+ → 抵抗A, 抵抗B → LEDA, LEDK → 電池-
+    wires.push({id:nextId++, from:{compId:bat.id,terminal:0}, to:{compId:res.id,terminal:0}, current:0,voltage:0});
+    wires.push({id:nextId++, from:{compId:res.id,terminal:1}, to:{compId:led.id,terminal:0}, current:0,voltage:0});
+    wires.push({id:nextId++, from:{compId:led.id,terminal:1}, to:{compId:bat.id,terminal:1}, current:0,voltage:0});
+  } else if (name==='divider') {
+    const bat=place('battery',  0.25, 0.50);
+    const r1 =place('resistor', 0.60, 0.30);
+    const r2 =place('resistor', 0.60, 0.70);
+    r1.props.resistance=1000; r2.props.resistance=2000;
+    wires.push({id:nextId++, from:{compId:bat.id,terminal:0}, to:{compId:r1.id,terminal:0}, current:0,voltage:0});
+    wires.push({id:nextId++, from:{compId:r1.id,terminal:1}, to:{compId:r2.id,terminal:0}, current:0,voltage:0});
+    wires.push({id:nextId++, from:{compId:r2.id,terminal:1}, to:{compId:bat.id,terminal:1}, current:0,voltage:0});
+  } else if (name==='parallel') {
+    const bat=place('battery',  0.18, 0.50);
+    const r1 =place('resistor', 0.50, 0.30);
+    const r2 =place('resistor', 0.50, 0.70);
+    const led=place('led',      0.82, 0.50);
+    r1.props.resistance=470; r2.props.resistance=470;
+    wires.push({id:nextId++, from:{compId:bat.id,terminal:0}, to:{compId:r1.id,terminal:0}, current:0,voltage:0});
+    wires.push({id:nextId++, from:{compId:bat.id,terminal:0}, to:{compId:r2.id,terminal:0}, current:0,voltage:0});
+    wires.push({id:nextId++, from:{compId:r1.id,terminal:1}, to:{compId:led.id,terminal:0}, current:0,voltage:0});
+    wires.push({id:nextId++, from:{compId:r2.id,terminal:1}, to:{compId:led.id,terminal:0}, current:0,voltage:0});
+    wires.push({id:nextId++, from:{compId:led.id,terminal:1}, to:{compId:bat.id,terminal:1}, current:0,voltage:0});
+  } else if (name==='series') {
+    const bat=place('battery',  0.18, 0.65);
+    const sw =place('switch',   0.38, 0.30);
+    const res=place('resistor', 0.60, 0.30);
+    const led=place('led',      0.80, 0.65);
+    bat.props.voltage=9; res.props.resistance=330;
+    wires.push({id:nextId++, from:{compId:bat.id,terminal:0}, to:{compId:sw.id, terminal:0}, current:0,voltage:0});
+    wires.push({id:nextId++, from:{compId:sw.id, terminal:1}, to:{compId:res.id,terminal:0}, current:0,voltage:0});
+    wires.push({id:nextId++, from:{compId:res.id,terminal:1}, to:{compId:led.id,terminal:0}, current:0,voltage:0});
+    wires.push({id:nextId++, from:{compId:led.id,terminal:1}, to:{compId:bat.id,terminal:1}, current:0,voltage:0});
+  } else if (name==='rc') {
+    const bat=place('battery',  0.18, 0.70);
+    const sw =place('switch',   0.35, 0.28);
+    const res=place('resistor', 0.55, 0.28);
+    const cap=place('capacitor',0.74, 0.50);
+    const led=place('led',      0.82, 0.70);
+    bat.props.voltage=9; res.props.resistance=10000; cap.props.capacitance=0.001;
+    wires.push({id:nextId++, from:{compId:bat.id,terminal:0}, to:{compId:sw.id, terminal:0}, current:0,voltage:0});
+    wires.push({id:nextId++, from:{compId:sw.id, terminal:1}, to:{compId:res.id,terminal:0}, current:0,voltage:0});
+    wires.push({id:nextId++, from:{compId:res.id,terminal:1}, to:{compId:cap.id,terminal:0}, current:0,voltage:0});
+    wires.push({id:nextId++, from:{compId:res.id,terminal:1}, to:{compId:led.id,terminal:0}, current:0,voltage:0});
+    wires.push({id:nextId++, from:{compId:cap.id,terminal:1}, to:{compId:bat.id,terminal:1}, current:0,voltage:0});
+    wires.push({id:nextId++, from:{compId:led.id,terminal:1}, to:{compId:bat.id,terminal:1}, current:0,voltage:0});
+  }
+
+  else if(name==='npn_sw'){
+    const bat=place('battery',0.15,0.50);
+    const rbas=place('resistor',0.38,0.22);
+    const sw=place('switch',0.58,0.22);
+    const tr=place('npn',0.72,0.50);
+    const rcol=place('resistor',0.72,0.22);
+    const led=place('led',0.88,0.72);
+    bat.props.voltage=9; rbas.props.resistance=10000; rcol.props.resistance=330; sw.props.closed=true;
+    wires.push({id:nextId++,from:{compId:bat.id,terminal:0},to:{compId:rbas.id,terminal:0},current:0,voltage:0});
+    wires.push({id:nextId++,from:{compId:rbas.id,terminal:1},to:{compId:sw.id,terminal:0},current:0,voltage:0});
+    wires.push({id:nextId++,from:{compId:sw.id,terminal:1},to:{compId:tr.id,terminal:1},current:0,voltage:0});
+    wires.push({id:nextId++,from:{compId:bat.id,terminal:0},to:{compId:rcol.id,terminal:0},current:0,voltage:0});
+    wires.push({id:nextId++,from:{compId:rcol.id,terminal:1},to:{compId:tr.id,terminal:0},current:0,voltage:0});
+    wires.push({id:nextId++,from:{compId:tr.id,terminal:2},to:{compId:led.id,terminal:0},current:0,voltage:0});
+    wires.push({id:nextId++,from:{compId:led.id,terminal:1},to:{compId:bat.id,terminal:1},current:0,voltage:0});
+  } else if(name==='npn_amp'){
+    const bat=place('battery',0.12,0.55);
+    const r1=place('resistor',0.38,0.22);
+    const r2=place('resistor',0.38,0.75);
+    const rc=place('resistor',0.65,0.22);
+    const re=place('resistor',0.65,0.80);
+    const tr=place('npn',0.65,0.52);
+    bat.props.voltage=9; r1.props.resistance=47000; r2.props.resistance=10000; rc.props.resistance=4700; re.props.resistance=1000;
+    wires.push({id:nextId++,from:{compId:bat.id,terminal:0},to:{compId:r1.id,terminal:0},current:0,voltage:0});
+    wires.push({id:nextId++,from:{compId:r1.id,terminal:1},to:{compId:tr.id,terminal:1},current:0,voltage:0});
+    wires.push({id:nextId++,from:{compId:tr.id,terminal:1},to:{compId:r2.id,terminal:0},current:0,voltage:0});
+    wires.push({id:nextId++,from:{compId:r2.id,terminal:1},to:{compId:bat.id,terminal:1},current:0,voltage:0});
+    wires.push({id:nextId++,from:{compId:bat.id,terminal:0},to:{compId:rc.id,terminal:0},current:0,voltage:0});
+    wires.push({id:nextId++,from:{compId:rc.id,terminal:1},to:{compId:tr.id,terminal:0},current:0,voltage:0});
+    wires.push({id:nextId++,from:{compId:tr.id,terminal:2},to:{compId:re.id,terminal:0},current:0,voltage:0});
+    wires.push({id:nextId++,from:{compId:re.id,terminal:1},to:{compId:bat.id,terminal:1},current:0,voltage:0});
+  } else if(name==='pnp_sw'){
+    const bat=place('battery',0.15,0.50);
+    const rbas=place('resistor',0.38,0.75);
+    const sw=place('switch',0.58,0.75);
+    const tr=place('pnp',0.72,0.50);
+    const led=place('led',0.88,0.50);
+    bat.props.voltage=9; rbas.props.resistance=10000; sw.props.closed=true;
+    wires.push({id:nextId++,from:{compId:tr.id,terminal:2},to:{compId:bat.id,terminal:0},current:0,voltage:0});
+    wires.push({id:nextId++,from:{compId:bat.id,terminal:1},to:{compId:rbas.id,terminal:0},current:0,voltage:0});
+    wires.push({id:nextId++,from:{compId:rbas.id,terminal:1},to:{compId:sw.id,terminal:0},current:0,voltage:0});
+    wires.push({id:nextId++,from:{compId:sw.id,terminal:1},to:{compId:tr.id,terminal:1},current:0,voltage:0});
+    wires.push({id:nextId++,from:{compId:tr.id,terminal:0},to:{compId:led.id,terminal:0},current:0,voltage:0});
+    wires.push({id:nextId++,from:{compId:led.id,terminal:1},to:{compId:bat.id,terminal:1},current:0,voltage:0});
+  }
+
+  else if(name==='nmos_sw'){
+    const bat=place('battery',0.15,0.50);
+    const rg=place('resistor',0.38,0.22);
+    const sw=place('switch',0.55,0.22);
+    const tr=place('mosfet_n',0.72,0.50);
+    const rd=place('resistor',0.72,0.22);
+    const led=place('led',0.88,0.72);
+    bat.props.voltage=9; rg.props.resistance=10000; rd.props.resistance=330; sw.props.closed=true; tr.props.vth=2.0;
+    wires.push({id:nextId++,from:{compId:bat.id,terminal:0},to:{compId:rg.id,terminal:0},current:0,voltage:0});
+    wires.push({id:nextId++,from:{compId:rg.id,terminal:1},to:{compId:sw.id,terminal:0},current:0,voltage:0});
+    wires.push({id:nextId++,from:{compId:sw.id,terminal:1},to:{compId:tr.id,terminal:1},current:0,voltage:0});
+    wires.push({id:nextId++,from:{compId:bat.id,terminal:0},to:{compId:rd.id,terminal:0},current:0,voltage:0});
+    wires.push({id:nextId++,from:{compId:rd.id,terminal:1},to:{compId:tr.id,terminal:0},current:0,voltage:0});
+    wires.push({id:nextId++,from:{compId:tr.id,terminal:2},to:{compId:led.id,terminal:0},current:0,voltage:0});
+    wires.push({id:nextId++,from:{compId:led.id,terminal:1},to:{compId:bat.id,terminal:1},current:0,voltage:0});
+  } else if(name==='opamp_buf'){
+    // ボルテージフォロワ（バッファ）回路
+    const bat=place('battery',0.15,0.50);
+    const rin=place('resistor',0.35,0.28);
+    const op=place('opamp',0.60,0.50);
+    const rout=place('resistor',0.80,0.50);
+    bat.props.voltage=9; rin.props.resistance=10000; rout.props.resistance=1000; op.props.vcc=9;
+    // 電源: bat+ → Vcc端子(3), bat- → GND端子(4)
+    wires.push({id:nextId++,from:{compId:bat.id,terminal:0},to:{compId:op.id,terminal:3},current:0,voltage:0});
+    wires.push({id:nextId++,from:{compId:bat.id,terminal:1},to:{compId:op.id,terminal:4},current:0,voltage:0});
+    // 入力: bat+ → Rin → + 端子(0)
+    wires.push({id:nextId++,from:{compId:bat.id,terminal:0},to:{compId:rin.id,terminal:0},current:0,voltage:0});
+    wires.push({id:nextId++,from:{compId:rin.id,terminal:1},to:{compId:op.id,terminal:0},current:0,voltage:0});
+    // 出力: out端子(2) → Rout → bat-
+    wires.push({id:nextId++,from:{compId:op.id,terminal:2},to:{compId:rout.id,terminal:0},current:0,voltage:0});
+    wires.push({id:nextId++,from:{compId:rout.id,terminal:1},to:{compId:bat.id,terminal:1},current:0,voltage:0});
+    // フィードバック: out → - 端子(1)
+    wires.push({id:nextId++,from:{compId:op.id,terminal:2},to:{compId:op.id,terminal:1},current:0,voltage:0});
+  }
+
+  else if(name==='lc'){
+    const bat=place('battery',0.18,0.65), sw=place('switch',0.35,0.28);
+    const ind=place('inductor',0.57,0.28), cap=place('capacitor',0.78,0.50);
+    bat.props.voltage=9; ind.props.inductance=0.01; cap.props.capacitance=0.0001; sw.props.closed=false;
+    const w=(a,ai,b,bi)=>wires.push({id:nextId++,from:{compId:a.id,terminal:ai},to:{compId:b.id,terminal:bi},current:0,voltage:0});
+    w(bat,0,sw,0); w(sw,1,ind,0); w(ind,1,cap,0); w(cap,1,bat,1);
+  } else if(name==='timer555_blink'){
+    const bat=place('battery',0.15,0.65), t=place('timer555',0.50,0.48);
+    const r=place('resistor',0.78,0.30), led=place('led',0.88,0.55);
+    bat.props.voltage=9; t.props.ra=10000; t.props.rb=47000; t.props.cap=0.00001; r.props.resistance=330;
+    const w=(a,ai,b,bi)=>wires.push({id:nextId++,from:{compId:a.id,terminal:ai},to:{compId:b.id,terminal:bi},current:0,voltage:0});
+    w(bat,0,t,0); w(t,1,bat,1); w(t,2,r,0); w(r,1,led,0); w(led,1,bat,1);
+  }
+  components.forEach(c=>{ c.x=Math.round(c.x/GRID)*GRID; c.y=Math.round(c.y/GRID)*GRID; });
+  selectedComp=null; updateInfo(); updateProperties();
+  draw();
+}
+
+function clearAll() {
+  if (isSimulating) toggleSimulation();
+  document.getElementById('clearModal').classList.add('active');
+}
+function doClear() {
+  document.getElementById('clearModal').classList.remove('active');
+  components=[]; wires=[]; selectedComp=null; pendingWire=null; draggingComp=null;
+  oscChannels=[]; nextId=1;
+  closeLesson(); updateInfo(); updateProperties();
+  document.getElementById('measurements').innerHTML='シミュレーション開始で表示';
+  document.getElementById('sim-time').textContent='';
+  if (document.getElementById('oscilloscope')?.classList.contains('active')) { renderOscChannels(); drawOscilloscope(); }
+  draw();
+}
+
+// ========== Learning Mode ==========
+function saveCircuit(){
+  const data={version:1,components:components.map(c=>({id:c.id,type:c.type,x:c.x,y:c.y,rotation:c.rotation||0,props:{...c.props}})),wires:wires.map(w=>({...w})),nextId};
+  const json=JSON.stringify(data,null,2);
+  document.getElementById('saveText').value=json;
+  document.getElementById('saveModal').classList.add('active');
+}
+function copySaveText(){
+  const ta=document.getElementById('saveText');
+  ta.select();
+  try{
+    navigator.clipboard.writeText(ta.value).then(()=>{
+      document.getElementById('status-msg').textContent='📋 クリップボードにコピーしました';
+      document.getElementById('saveModal').classList.remove('active');
+    }).catch(()=>{document.execCommand('copy');document.getElementById('status-msg').textContent='📋 コピーしました';});
+  }catch(e){document.execCommand('copy');}
+}
+function doLoadCircuit(){
+  const json=document.getElementById('loadText').value.trim();
+  if(!json){alert('JSONを貼り付けてください');return;}
+  try{
+    const data=JSON.parse(json);
+    if(isSimulating)toggleSimulation();
+    components=data.components.map(c=>({
+      ...c,rotation:c.rotation||0,
+      terminals:(COMPONENT_DEFS[c.type]?.terminals||[]).map((t,i)=>({...t,id:i}))
+    }));
+    wires=data.wires||[];
+    nextId=data.nextId||Math.max(0,...components.map(c=>c.id),...wires.map(w=>w.id))+1;
+    selectedComp=null;pendingWire=null;
+    document.getElementById('loadModal').classList.remove('active');
+    document.getElementById('loadText').value='';
+    updateInfo();updateProperties();draw();
+    document.getElementById('status-msg').textContent='📂 読み込み完了';  
+  }catch(e){alert('読み込みエラー: '+e.message);}
+}
+function loadCircuit(event){
+  const file=event.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const data=JSON.parse(e.target.result);
+      if(isSimulating)toggleSimulation();
+      components=data.components.map(c=>({
+        ...c,rotation:c.rotation||0,
+        terminals:(COMPONENT_DEFS[c.type]?.terminals||[]).map((t,i)=>({...t,id:i}))
+      }));
+      wires=data.wires||[];
+      nextId=data.nextId||Math.max(0,...components.map(c=>c.id),...wires.map(w=>w.id))+1;
+      selectedComp=null;pendingWire=null;
+      updateInfo();updateProperties();draw();
+      document.getElementById('status-msg').textContent='📂 読み込み完了: '+file.name;
+    }catch(err){alert('読み込みエラー: '+err.message);}
+  };
+  reader.readAsText(file);event.target.value='';
+}
+function rotateSelected(){
+  if(!selectedComp)return;
+  selectedComp.rotation=((selectedComp.rotation||0)+90)%360;
+  if(isSimulating)simulate();updateProperties();draw();
+}
+function closeLesson() { document.getElementById('lessonPanel').classList.remove('active'); }
+
+function showLesson({title,description,tip,table}) {
+  const panel=document.getElementById('lessonPanel');
+  document.getElementById('lessonTitle').innerHTML=title;
+  document.getElementById('lessonDescription').textContent=description;
+  document.getElementById('lessonTip').innerHTML=tip;
+  document.getElementById('lessonTable').innerHTML=table||'';
+  panel.classList.add('active');
+}
+
+function loadLearning(name) {
+  if (canvas.width<200||canvas.height<200) { resizeCanvas(); setTimeout(()=>loadLearning(name),100); return; }
+  if (isSimulating) toggleSimulation();
+  oscChannels=[];
+  components=[]; wires=[]; selectedComp=null; pendingWire=null; nextId=1;
+
+  const W=canvas.width, H=canvas.height;
+  const place=(type,fx,fy)=>addComponent(type,W*fx,H*fy,{clamp:true});
+  const wire=(fromComp,fromTerm,toComp,toTerm)=>{
+    wires.push({id:nextId++, from:{compId:fromComp.id,terminal:fromTerm}, to:{compId:toComp.id,terminal:toTerm}, current:0,voltage:0});
+  };
+
+  if (name==='and') {
+    const bat=place('battery',0.18,0.75);
+    const sw1=place('switch',0.36,0.30);
+    const sw2=place('switch',0.54,0.30);
+    const r  =place('resistor',0.70,0.30);
+    const led=place('led',0.85,0.75);
+    sw1.props.closed=true; sw2.props.closed=true; bat.props.voltage=9; r.props.resistance=330;
+    wire(bat,0,sw1,0); wire(sw1,1,sw2,0); wire(sw2,1,r,0); wire(r,1,led,0); wire(led,1,bat,1);
+    showLesson({title:'🔗 AND回路（直列スイッチ）',description:'スイッチを2つ直列に接続した回路です。両方ONの時だけLEDが光ります。',
+      tip:'💡 スイッチをクリックして全パターン試してみよう！',
+      table:`<table><tr><th>SW1</th><th>SW2</th><th>LED</th></tr>
+        <tr><td class="off">OFF</td><td class="off">OFF</td><td class="off">消灯</td></tr>
+        <tr><td class="on">ON</td><td class="off">OFF</td><td class="off">消灯</td></tr>
+        <tr><td class="off">OFF</td><td class="on">ON</td><td class="off">消灯</td></tr>
+        <tr><td class="on">ON</td><td class="on">ON</td><td class="on">点灯 ✨</td></tr></table>`});
+  } else if (name==='or') {
+    const bat=place('battery',0.18,0.50);
+    const sw1=place('switch',0.42,0.28);
+    const sw2=place('switch',0.42,0.72);
+    const r  =place('resistor',0.65,0.50);
+    const led=place('led',0.85,0.50);
+    sw1.props.closed=true; bat.props.voltage=9; r.props.resistance=330;
+    wire(bat,0,sw1,0); wire(bat,0,sw2,0); wire(sw1,1,r,0); wire(sw2,1,r,0); wire(r,1,led,0); wire(led,1,bat,1);
+    showLesson({title:'🔀 OR回路（並列スイッチ）',description:'どちらか一方でもONならLEDが光ります。',
+      tip:'💡 片方だけでも電流の通り道ができれば点灯します。',
+      table:`<table><tr><th>SW1</th><th>SW2</th><th>LED</th></tr>
+        <tr><td class="off">OFF</td><td class="off">OFF</td><td class="off">消灯</td></tr>
+        <tr><td class="on">ON</td><td class="off">OFF</td><td class="on">点灯 ✨</td></tr>
+        <tr><td class="off">OFF</td><td class="on">ON</td><td class="on">点灯 ✨</td></tr>
+        <tr><td class="on">ON</td><td class="on">ON</td><td class="on">点灯 ✨</td></tr></table>`});
+  } else if (name==='twoled') {
+    const bat =place('battery',0.15,0.50);
+    const sw1 =place('switch',0.35,0.25);
+    const r1  =place('resistor',0.55,0.25);
+    const led1=place('led',0.78,0.25);
+    const sw2 =place('switch',0.35,0.75);
+    const r2  =place('resistor',0.55,0.75);
+    const led2=place('led',0.78,0.75);
+    led1.props.color='#ef4444'; led2.props.color='#22c55e'; sw1.props.closed=true;
+    bat.props.voltage=9; r1.props.resistance=330; r2.props.resistance=330;
+    wire(bat,0,sw1,0); wire(sw1,1,r1,0); wire(r1,1,led1,0); wire(led1,1,bat,1);
+    wire(bat,0,sw2,0); wire(sw2,1,r2,0); wire(r2,1,led2,0); wire(led2,1,bat,1);
+    showLesson({title:'🚦 2個LED選択（独立制御）',description:'2つのLEDを別々のスイッチで制御します。',
+      tip:'💡 信号機やインジケーターランプの基本パターン。',table:''});
+  } else if (name==='threeswitch') {
+    const bat=place('battery',0.13,0.50);
+    const sw1=place('switch',0.30,0.50);
+    const sw2=place('switch',0.50,0.28);
+    const sw3=place('switch',0.50,0.72);
+    const r  =place('resistor',0.70,0.50);
+    const led=place('led',0.87,0.50);
+    sw1.props.closed=true; sw2.props.closed=true; bat.props.voltage=9; r.props.resistance=330;
+    wire(bat,0,sw1,0); wire(sw1,1,sw2,0); wire(sw1,1,sw3,0); wire(sw2,1,r,0); wire(sw3,1,r,0); wire(r,1,led,0); wire(led,1,bat,1);
+    showLesson({title:'🎚️ 3スイッチ実験',description:'SW1が必須で、SW2かSW3のどちらかがあればLEDが光ります。',
+      tip:'💡 「マスタースイッチ + 複数の入り口」パターン。',table:''});
+  }
+
+  components.forEach(c=>{ c.x=Math.round(c.x/GRID)*GRID; c.y=Math.round(c.y/GRID)*GRID; });
+  selectedComp=null; updateInfo(); updateProperties();
+  draw();
+}
+
+function autoLayout() {
+  resizeCanvas();
+  if (components.length===0) return;
+  const W=canvas.width, H=canvas.height, n=components.length;
+  const cols=Math.ceil(Math.sqrt(n*(W/H))), rows=Math.ceil(n/cols);
+  const stepX=W/(cols+1), stepY=H/(rows+1);
+  components.forEach((c,i)=>{
+    c.x=Math.round((stepX*(i%cols+1))/GRID)*GRID;
+    c.y=Math.round((stepY*(Math.floor(i/cols)+1))/GRID)*GRID;
+  });
+  if (isSimulating) simulate();
+  draw();
+}
+
+function showHelp() { document.getElementById('helpModal').classList.add('active'); }
+function hideHelp() { document.getElementById('helpModal').classList.remove('active'); }
+
+// ========== Oscilloscope ==========
+let oscChannels=[], oscTimeBase=5, oscMaxSamples=600;
+const oscColors=['#22c55e','#fbbf24','#60a5fa','#ef4444','#a855f7','#06b6d4'];
+
+function oscShow() {
+  const osc=document.getElementById('oscilloscope');
+  osc.style.left=''; osc.style.top=''; osc.style.right='16px'; osc.style.bottom='60px';
+  osc.classList.toggle('active');
+  if (osc.classList.contains('active')) { renderOscChannels(); drawOscilloscope(); }
+}
+function oscToggle() {
+  const body=document.getElementById('oscBody'), btn=document.getElementById('oscToggleBtn');
+  body.classList.toggle('collapsed'); btn.textContent=body.classList.contains('collapsed')?'+':'−';
+}
+function oscClear() { oscChannels.forEach(ch=>{ch.samples=[];}); drawOscilloscope(); }
+function oscSetTimeBase() { oscTimeBase=parseFloat(document.getElementById('oscTimeBase').value); drawOscilloscope(); }
+
+function addProbe(compId) {
+  if (oscChannels.find(ch=>ch.compId===compId)) return;
+  if (oscChannels.length>=4) { alert('プローブは最大4つまでです'); return; }
+  const usedColors=oscChannels.map(ch=>ch.color);
+  const color=oscColors.find(c=>!usedColors.includes(c))||oscColors[0];
+  oscChannels.push({compId, color, samples:[]});
+  document.getElementById('oscilloscope').classList.add('active');
+  renderOscChannels(); updateProperties(); drawOscilloscope();
+}
+function removeProbe(compId) {
+  oscChannels=oscChannels.filter(ch=>ch.compId!==compId);
+  renderOscChannels(); updateProperties(); drawOscilloscope();
+}
+function renderOscChannels() {
+  const container=document.getElementById('oscChannels');
+  if (oscChannels.length===0) { container.innerHTML='<div class="osc-empty">部品を選択して「📍プローブ追加」を押すと波形が表示されます</div>'; return; }
+  container.innerHTML=oscChannels.map(ch=>{
+    const c=components.find(cc=>cc.id===ch.compId);
+    if (!c) return '';
+    const def=COMPONENT_DEFS[c.type];
+    const last=ch.samples[ch.samples.length-1];
+    const v=last?last.v.toFixed(2):'—';
+    return `<div class="osc-channel" style="border-left-color:${ch.color};">
+      <span class="ch-label">${def.name} #${c.id}</span>
+      <span class="ch-value" style="color:${ch.color};">${v} V</span>
+      <button class="ch-remove" onclick="removeProbe(${c.id})">✕</button></div>`;
+  }).join('');
+}
+
+function sampleProbes() {
+  if (!isSimulating||oscChannels.length===0) return;
+  // 存在しない部品のチャンネルを削除
+  oscChannels = oscChannels.filter(ch=>components.some(c=>c.id===ch.compId));
+  oscChannels.forEach(ch=>{
+    const c=components.find(cc=>cc.id===ch.compId);
+    if (!c) return;
+    const v=(c._lastVoltage!==undefined)?c._lastVoltage:0;
+    ch.samples.push({t:simTime,v});
+    const cutoff=simTime-oscTimeBase*1.2;
+    while (ch.samples.length>0&&ch.samples[0].t<cutoff) ch.samples.shift();
+    if (ch.samples.length>oscMaxSamples) ch.samples.splice(0,ch.samples.length-oscMaxSamples);
+  });
+}
+
+function drawOscilloscope() {
+  const oc=document.getElementById('oscCanvas');
+  if(!oc)return;
+  const W=320,H=160;
+  if(oc.width!==W)oc.width=W; if(oc.height!==H)oc.height=H;
+  const ox=oc.getContext('2d');
+  ox.fillStyle='#020617'; ox.fillRect(0,0,W,H);
+  let vMin=Infinity,vMax=-Infinity;
+  oscChannels.forEach(ch=>ch.samples.forEach(s=>{if(s.v<vMin)vMin=s.v;if(s.v>vMax)vMax=s.v;}));
+  if(!isFinite(vMin)){vMin=-1;vMax=10;}
+  const range=Math.max(1,vMax-vMin); vMin-=range*0.12; vMax+=range*0.12;
+  ox.strokeStyle='#1e293b'; ox.lineWidth=1; ox.setLineDash([2,3]);
+  ox.fillStyle='#475569'; ox.font='8px "SF Mono",monospace';
+  for(let i=0;i<=4;i++){
+    const y=H*i/4, v=vMax-(vMax-vMin)*i/4;
+    ox.beginPath();ox.moveTo(0,y);ox.lineTo(W,y);ox.stroke();
+    ox.textAlign='left'; ox.fillText(v.toFixed(1)+'V', 2, y>8?y-2:9);
+  }
+  for(let i=0;i<=5;i++){ox.beginPath();ox.moveTo(W*i/5,0);ox.lineTo(W*i/5,H);ox.stroke();}
+  ox.setLineDash([]);
+  const tMax=simTime, tMin=tMax-oscTimeBase;
+  oscChannels.forEach((ch,ci)=>{
+    if(ch.samples.length<2)return;
+    ox.strokeStyle=ch.color; ox.lineWidth=1.5; ox.shadowColor=ch.color; ox.shadowBlur=3;
+    ox.beginPath(); let started=false;
+    ch.samples.forEach(s=>{
+      if(s.t<tMin)return;
+      const x=((s.t-tMin)/oscTimeBase)*W, y=H-((s.v-vMin)/(vMax-vMin))*H;
+      if(!started){ox.moveTo(x,y);started=true;}else ox.lineTo(x,y);
+    });
+    ox.stroke(); ox.shadowBlur=0;
+    ox.fillStyle=ch.color; ox.font='bold 9px sans-serif'; ox.textAlign='right';
+    ox.fillText('CH'+(ci+1), W-2, 10+ci*11);
+  });
+}
+
+// Oscilloscope drag
+(function setupOscDrag(){
+  let dragging=false,startMouseX,startMouseY,startOscLeft,startOscTop;
+  document.addEventListener('mousedown',e=>{
+    const header=e.target.closest('#oscHeader');
+    if (!header) return;
+    if (e.target.closest('button')) return;
+    const osc=document.getElementById('oscilloscope');
+    const parentRect=(osc.offsetParent||document.body).getBoundingClientRect();
+    const oscRect=osc.getBoundingClientRect();
+    startOscLeft=oscRect.left-parentRect.left; startOscTop=oscRect.top-parentRect.top;
+    startMouseX=e.clientX; startMouseY=e.clientY;
+    osc.style.right='auto'; osc.style.bottom='auto';
+    osc.style.left=startOscLeft+'px'; osc.style.top=startOscTop+'px';
+    dragging=true; e.preventDefault();
+  });
+  document.addEventListener('mousemove',e=>{
+    if (!dragging) return;
+    const osc=document.getElementById('oscilloscope');
+    const parentRect=(osc.offsetParent||document.body).getBoundingClientRect();
+    let newLeft=startOscLeft+(e.clientX-startMouseX), newTop=startOscTop+(e.clientY-startMouseY);
+    const margin=60;
+    newLeft=Math.max(-osc.offsetWidth+margin,Math.min(parentRect.width-margin,newLeft));
+    newTop=Math.max(0,Math.min(parentRect.height-margin,newTop));
+    osc.style.left=newLeft+'px'; osc.style.top=newTop+'px';
+  });
+  document.addEventListener('mouseup',()=>{dragging=false;});
+})();
+
+function storeProbeVoltages(voltages, pinToNode) {
+  // GNDノード（ノード0）を基準として各部品の代表電圧を記録
+  components.forEach(c=>{
+    if(c.type==='npn'||c.type==='pnp'){
+      // コレクタ電圧（terminal:0）をGND基準で記録
+      const nc=pinToNode[`${c.id}:0`];
+      c._lastVoltage=(nc!==undefined)?(voltages[nc]||0):0;
+    } else if(c.type==='mosfet_n'||c.type==='mosfet_p'){
+      // ドレイン電圧（terminal:0）
+      const nd=pinToNode[`${c.id}:0`];
+      c._lastVoltage=(nd!==undefined)?(voltages[nd]||0):0;
+    } else if(c.type==='timer555'){
+      // OUT電圧（terminal:2）
+      const no=pinToNode[`${c.id}:2`];
+      c._lastVoltage=(no!==undefined)?(voltages[no]||0):0;
+    } else {
+      // 2端子部品: terminal:0 - terminal:1 の電位差
+      const a=pinToNode[`${c.id}:0`], b=pinToNode[`${c.id}:1`];
+      if(a!==undefined&&b!==undefined) c._lastVoltage=(voltages[a]||0)-(voltages[b]||0);
+      else if(a!==undefined) c._lastVoltage=(voltages[a]||0);
+    }
+  });
+}
+
+// ========== Photo to Circuit (AI) ==========
+let currentPhotoData=null;
+
+function openPhotoModal() { document.getElementById('photoModal').classList.add('active'); resetPhotoModal(); }
+function closePhotoModal() { document.getElementById('photoModal').classList.remove('active'); }
+
+function resetPhotoModal() {
+  currentPhotoData=null;
+  document.getElementById('photoPlaceholder').style.display='block';
+  document.getElementById('photoPreview').style.display='none';
+  document.getElementById('photoStatus').textContent='';
+  document.getElementById('photoActions').style.display='none';
+  document.getElementById('photoInput').value='';
+}
+
+function handlePhotoSelect(event) {
+  const file=event.target.files[0];
+  if (!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const dataUrl=e.target.result;
+    currentPhotoData={base64:dataUrl.split(',')[1], mediaType:file.type, dataUrl};
+    document.getElementById('photoPlaceholder').style.display='none';
+    const preview=document.getElementById('photoPreview');
+    preview.src=dataUrl; preview.style.display='block';
+    document.getElementById('photoActions').style.display='flex';
+    document.getElementById('photoStatus').innerHTML='<span style="color:#4ade80;">✓ 写真を読み込みました。「AIで解析」を押してください。</span>';
+  };
+  reader.readAsDataURL(file);
+}
+
+async function analyzePhoto() {
+  if (!currentPhotoData) return;
+  const btn=document.getElementById('analyzeBtn'), status=document.getElementById('photoStatus');
+  btn.disabled=true; btn.textContent='🔍 解析中...';
+  status.innerHTML='<span style="color:#60a5fa;">⏳ AIが画像を解析しています...</span>';
+  const systemPrompt=`あなたは電子回路の写真を解析し、シミュレーション用のJSONデータに変換する専門家です。
+JSONのみを返してください（マークダウンや説明文は禁止）:
+{"components":[{"id":1,"type":"battery","fx":0.2,"fy":0.5,"props":{"voltage":9}},...],"wires":[{"from":{"compId":1,"terminal":0},"to":{"compId":2,"terminal":0}}...],"description":"説明","confidence":"high"}
+部品タイプ: battery/resistor/led/switch/diode/capacitor`;
+  try {
+    const response=await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1500,system:systemPrompt,
+        messages:[{role:"user",content:[{type:"image",source:{type:"base64",media_type:currentPhotoData.mediaType,data:currentPhotoData.base64}},{type:"text",text:"この電子回路の写真を解析してJSONを返してください。"}]}]})
+    });
+    if (!response.ok) throw new Error('API応答エラー: '+response.status);
+    const data=await response.json();
+    const text=data.content.map(i=>i.type==="text"?i.text:"").join("\n");
+    const circuit=JSON.parse(text.replace(/```json|```/g,'').trim());
+    if (!circuit.components) throw new Error('部品データがありません');
+    applyAICircuit(circuit);
+    status.innerHTML=`<span style="color:#4ade80;">✓ 解析成功！信頼度: ${circuit.confidence||'不明'}</span>`;
+    setTimeout(()=>closePhotoModal(),1200);
+  } catch(err) {
+    status.innerHTML=`<span style="color:#ef4444;">⚠ 解析失敗：${err.message}</span>`;
+    btn.disabled=false; btn.textContent='🔍 AIで解析';
+  }
+}
+
+function applyAICircuit(circuit) {
+  if (isSimulating) toggleSimulation();
+  oscChannels=[];
+  components=[]; wires=[]; selectedComp=null; pendingWire=null; nextId=1; closeLesson();
+  if (canvas.width<200||canvas.height<200) resizeCanvas();
+  const W=canvas.width, H=canvas.height, idMap={};
+  circuit.components.forEach(comp=>{
+    const def=COMPONENT_DEFS[comp.type];
+    if (!def) return;
+    const placed=addComponent(comp.type,W*Math.max(0.05,Math.min(0.95,comp.fx??0.5)),H*Math.max(0.05,Math.min(0.95,comp.fy??0.5)),{clamp:true});
+    if (placed) { if (comp.props) Object.assign(placed.props,comp.props); idMap[comp.id]=placed.id; }
+  });
+  if (circuit.wires) {
+    circuit.wires.forEach(w=>{
+      const fromId=idMap[w.from.compId], toId=idMap[w.to.compId];
+      if (fromId&&toId) wires.push({id:nextId++,from:{compId:fromId,terminal:w.from.terminal},to:{compId:toId,terminal:w.to.terminal},current:0,voltage:0});
+    });
+  }
+  components.forEach(c=>{c.x=Math.round(c.x/GRID)*GRID;c.y=Math.round(c.y/GRID)*GRID;});
+  selectedComp=null; updateInfo(); updateProperties();
+  toggleSimulation(); draw();
+}
+
+// Modal close on background click
+window.addEventListener('DOMContentLoaded',()=>{
+  document.querySelectorAll('.modal-bg').forEach(bg=>{bg.addEventListener('click',e=>{if(e.target===bg)bg.classList.remove('active');});});
+  const area=document.getElementById('photoUploadArea');
+  if (area) {
+    area.addEventListener('dragover',e=>{e.preventDefault();area.style.borderColor='#a855f7';});
+    area.addEventListener('dragleave',e=>{e.preventDefault();area.style.borderColor='#2a3142';});
+    area.addEventListener('drop',e=>{e.preventDefault();area.style.borderColor='#2a3142';if(e.dataTransfer.files[0]){const input=document.getElementById('photoInput');input.files=e.dataTransfer.files;handlePhotoSelect({target:input});}});
+  }
+});
+document.addEventListener('keydown',e=>{
+  if (e.key==='Escape') document.querySelectorAll('.modal-bg.active').forEach(bg=>bg.classList.remove('active'));
+});
+
+// ========== Init ==========
+function init() {
+  resizeCanvas();
+  loadSample('basic');
+  setTimeout(showHelp, 500);
+}
+if (document.readyState==='complete') setTimeout(init,50);
+else window.addEventListener('load',()=>setTimeout(init,50));
+</script>
+</body>
+</html>
